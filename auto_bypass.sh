@@ -58,6 +58,8 @@ _lg() {
 . "$MODULE_DIR/common.sh"
 
 # ---------- 探测控制节点（新系统在 smart_charge，旧系统在 battery） ----------
+# 具体探测逻辑在 common.sh 的 find_control_node()，与安装脚本 customize.sh 共用，
+# 这里只额外维护一份路径缓存，避免每次启动都做全盘搜索。
 NODE_CACHE="$MODULE_DIR/node.path"
 find_node() {
   # 1. 缓存路径仍有效就直接用（避免每次轮询都做搜索）
@@ -68,28 +70,8 @@ find_node() {
     fi
   fi
 
-  # 2. 已知路径 + 通配。各机型 sysfs 层级不同：
-  #    平板 25113... -> platform/smart_charge/smart_night
-  #    手机 pudding  -> platform/soc/soc:smart_charge/smart_night
-  for _p in \
-    /sys/devices/platform/smart_charge/smart_night \
-    /sys/devices/platform/*/smart_night \
-    /sys/devices/platform/*/*/smart_night \
-    /sys/class/power_supply/battery/night_charging \
-    /sys/class/qcom-battery/night_charging
-  do
-    for _f in $_p; do
-      if [ -e "$_f" ]; then
-        echo "$_f" > "$NODE_CACHE" 2>/dev/null
-        chmod 644 "$NODE_CACHE" 2>/dev/null
-        echo "$_f"; return 0
-      fi
-    done
-  done
-
-  # 3. 兜底：全盘搜一次（较慢，仅在前两步都失败时执行）。
-  #    不同机型节点名不同：smart_night（新）或 night_charging（旧，如 Redmi K60 Pro）
-  _f=$(find /sys/devices -maxdepth 8 \( -name smart_night -o -name night_charging \) -type f 2>/dev/null | head -1)
+  # 2. 公共探测：已知路径 + 通配，最后全盘搜一次兜底
+  _f=$(find_control_node)
   if [ -n "$_f" ]; then
     echo "$_f" > "$NODE_CACHE" 2>/dev/null
     chmod 644 "$NODE_CACHE" 2>/dev/null

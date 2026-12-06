@@ -28,6 +28,57 @@ write_node() {
   ) 9>"$NODE_LOCK"
 }
 
+# ============================================================
+# 控制节点探测（安装脚本 customize.sh 与守护进程 auto_bypass.sh 共用）
+#
+# 只有一份探测逻辑，保证「安装时判定支持的机型」与「运行时实际用的节点」
+# 永远一致，不会出现装得上却跑不了、或装不上其实能跑的情况。
+#
+# 只读探测：本函数绝不写任何节点。安装时旧守护可能仍在运行，
+# 此时写节点正是 2026-11-10 厂商驱动死锁的根因场景。
+# ============================================================
+
+# 成功 echo 节点路径并返回 0，找不到返回 1。不写缓存（缓存由调用方自己决定）。
+find_control_node() {
+  # 1. 已知路径 + 通配。各机型 sysfs 层级不同：
+  #    平板 25032RP42C -> platform/smart_charge/smart_night
+  #    手机 pudding    -> platform/soc/soc:smart_charge/smart_night
+  #    旧机型（Redmi K60 Pro 等）-> battery/night_charging
+  for _fcn_p in \
+    /sys/devices/platform/smart_charge/smart_night \
+    /sys/devices/platform/*/smart_night \
+    /sys/devices/platform/*/*/smart_night \
+    /sys/class/power_supply/battery/night_charging \
+    /sys/class/qcom-battery/night_charging
+  do
+    for _fcn_f in $_fcn_p; do
+      [ -e "$_fcn_f" ] && { echo "$_fcn_f"; return 0; }
+    done
+  done
+
+  # 2. 兜底：全盘搜一次（较慢，仅在已知路径都没命中时执行）
+  _fcn_f=$(find /sys/devices -maxdepth 8 \( -name smart_night -o -name night_charging \) -type f 2>/dev/null | head -1)
+  [ -n "$_fcn_f" ] && { echo "$_fcn_f"; return 0; }
+
+  return 1
+}
+
+# 节点是否真的可写（只读判断，不做写入测试）。
+# 不能只用 test -w：root 的 access(W_OK) 会被 CAP_DAC_OVERRIDE 放行，
+# 权限为 0444 的只读节点在 root 下也会返回「可写」，所以必须再看权限位本身。
+# 返回 0 = 可写；非 0 = 不存在 / 不可写。
+node_writable() {
+  [ -n "$1" ] && [ -e "$1" ] || return 1
+  [ -w "$1" ] || return 1
+  _nw_m=$(stat -c '%a' "$1" 2>/dev/null)
+  # 权限位里一个写位都没有（如 444），写下去只会得到 EACCES
+  case "$_nw_m" in
+    ''|*[!0-9]*) ;;   # stat 异常时不在此拦截，交给上面的 access 判断
+    *) [ $((0$_nw_m & 0222)) -eq 0 ] && return 1 ;;
+  esac
+  return 0
+}
+
 # 找守护进程 pid：先看 daemon.pid，再用单实例锁里的 pid 兜底
 # （锁里的 pid 只有持有者自己会删；旧实例的 cleanup 误删 daemon.pid 时靠它兜住）
 # 成功 echo pid 并返回 0，找不到返回 1

@@ -39,25 +39,8 @@ find_node() {
     fi
   fi
 
-  # 2. 已知路径 + 通配（各机型 sysfs 层级不同）
-  for _p in \
-    /sys/devices/platform/smart_charge/smart_night \
-    /sys/devices/platform/*/smart_night \
-    /sys/devices/platform/*/*/smart_night \
-    /sys/class/power_supply/battery/night_charging \
-    /sys/class/qcom-battery/night_charging
-  do
-    for _f in $_p; do
-      if [ -e "$_f" ]; then
-        echo "$_f" > "$NODE_CACHE" 2>/dev/null
-        chmod 644 "$NODE_CACHE" 2>/dev/null
-        echo "$_f"; return 0
-      fi
-    done
-  done
-
-  # 3. 兜底全盘搜一次（smart_night 或 night_charging 两种节点名）
-  _f=$(find /sys/devices -maxdepth 8 \( -name smart_night -o -name night_charging \) -type f 2>/dev/null | head -1)
+  # 2. 公共探测（common.sh，与守护进程、安装脚本共用同一份逻辑），命中后写缓存
+  _f=$(find_control_node)
   if [ -n "$_f" ]; then
     echo "$_f" > "$NODE_CACHE" 2>/dev/null
     chmod 644 "$NODE_CACHE" 2>/dev/null

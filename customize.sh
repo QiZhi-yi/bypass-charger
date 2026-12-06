@@ -7,6 +7,20 @@ _print() {
 
 # 作者 / 原作者 / 项目主页由 module.prop 的 author、description 提供，
 # 安装器（KSU/Magisk）会自动打印，这里不再重复输出。
+
+# 中止安装：优先用安装器自带的 abort（Magisk/KernelSU 的 abort 会清理 $MODPATH
+# 并退出安装），万一环境没有 abort，就自己删掉模块目录再退出。
+# 目的只有一个：检测不通过时绝不留下一个「装上了却用不了」的模块。
+_abort_install() {
+  _print "✗ $1"
+  _print "✗ 已中止安装，不会保留本模块"
+  if type abort >/dev/null 2>&1; then
+    abort "$1"
+  fi
+  [ -n "$MODPATH" ] && rm -rf "$MODPATH" 2>/dev/null
+  exit 1
+}
+
 set_perm_recursive() {
   chown -R $2:$3 $1 2>/dev/null
   chmod -R $4 $1 2>/dev/null
@@ -23,43 +37,87 @@ done
 # WebUI 静态资源需要可读
 [ -d "$MODPATH/webroot" ] && chmod -R 0755 "$MODPATH/webroot"
 
-# ---------- 安装时探测机型模式，打印到安装日志 ----------
+# ---------- 安装前检测：没有可用控制节点就直接中止安装 ----------
+# 判定「可用」= 节点存在 + 能读出值 + 可写。
+# ⚠️ 全程只读，绝不做写入测试：升级安装时旧守护进程可能仍在运行，
+#    此时写节点正是 2026-11-10 厂商充电驱动死锁（守护卡 D 状态、插电不充）
+#    的根因场景。可写性由 common.sh 的 node_writable() 判定（权限位 + access），不需要真的写。
+DATA_DIR=/data/adb/bypass_charger
+OLD_DIR=/data/adb/modules/bypass_charger
+FORCE_FLAG="$DATA_DIR/allow_unsupported"
+
 _print "──────────────────────────────"
 _print "自动旁路供电 · 机型适配检测"
 
-NODE=""
-for _p in \
-  /sys/devices/platform/smart_charge/smart_night \
-  /sys/devices/platform/*/smart_night \
-  /sys/devices/platform/*/*/smart_night \
-  /sys/class/power_supply/battery/night_charging \
-  /sys/class/qcom-battery/night_charging
-do
-  for _f in $_p; do
-    [ -e "$_f" ] && { NODE="$_f"; break 2; }
-  done
-done
-[ -z "$NODE" ] && NODE=$(find /sys/devices -maxdepth 8 \( -name smart_night -o -name night_charging \) -type f 2>/dev/null | head -1)
+# 探测函数在 common.sh 里（与守护进程 auto_bypass.sh 共用同一份逻辑），
+# 缺它说明包不完整，继续装也跑不起来。
+[ -f "$MODPATH/common.sh" ] || _abort_install "安装包不完整（缺少 common.sh），请重新下载完整 zip"
+. "$MODPATH/common.sh"
 
-if [ -z "$NODE" ]; then
-  _print "✗ 未找到 smart_night 节点，本机型可能不支持"
-  _print "  手动确认：find /sys/devices -maxdepth 7 -name smart_night"
+# 强制安装逃生门：探测列表万一漏掉某个新机型的节点路径，
+# 用户可手动创建 /data/adb/bypass_charger/allow_unsupported 跳过本检测，
+# 不至于被永远挡在门外（跳过后能否使用仍取决于节点是否真的存在）。
+if [ -f "$FORCE_FLAG" ]; then
+  _print "⚠ 检测到 allow_unsupported，跳过机型检测（强制安装）"
 else
-  _print "✓ 控制节点：$NODE"
+  NODE=""
+  # 1) 旧版本验证过的节点缓存优先采纳：升级时直接沿用，避免被误判为不支持
+  if [ -f "$OLD_DIR/node.path" ]; then
+    _c=""; read -r _c 2>/dev/null < "$OLD_DIR/node.path"
+    [ -n "$_c" ] && [ -e "$_c" ] && NODE="$_c"
+  fi
+  # 2) 正式探测，最多 3 次（每次间隔 2 秒）。
+  #    sysfs 节点在开机早期/驱动重载时会瞬时缺席，只探一次会误杀可用机型。
+  _try=0
+  while [ -z "$NODE" ] && [ "$_try" -lt 3 ]; do
+    _try=$((_try + 1))
+    NODE=$(find_control_node)
+    [ -z "$NODE" ] && [ "$_try" -lt 3 ] && sleep 2
+  done
+
+  [ -z "$NODE" ] && {
+    _print "✗ 未找到充电控制节点（smart_night / night_charging）"
+    _print "  本模块只适用于带厂商夜间充电节点的小米/红米机型"
+    _print "  反馈适配请在 root 终端执行下面命令，把输出发到模块主页："
+    _print "    find /sys/devices /sys/class -maxdepth 8 -name smart_night -o -name night_charging"
+    _print "  若确认机型支持、只是路径未收录：创建 $FORCE_FLAG 后重装可跳过检测"
+    _abort_install "未检测到可用充电控制节点，本机型暂不支持"
+  }
+
+  # 3) 节点存在还不够，必须可读、可写才算「可用」
+  _val=""; read -r _val 2>/dev/null < "$NODE"
+  if [ -z "$_val" ]; then
+    _abort_install "控制节点读不出值（$NODE），判定为不可用"
+  fi
+  if ! node_writable "$NODE"; then
+    _print "✗ 节点存在但不可写：$NODE（权限 $(stat -c '%a' "$NODE" 2>/dev/null)）"
+    _print "  若确认该节点其实可用，可创建 $FORCE_FLAG 跳过本检测"
+    _abort_install "充电控制节点不可写，本机型无法使用旁路供电"
+  fi
+
+  _print "✓ 控制节点：$NODE（当前值 $_val，可写）"
+fi
+
+# ---------- 模式判定：有 soc_limit 走精确模式，否则兼容模式 ----------
+# 只提示、不中止：soc_limit 不可写时仍能退回兼容模式（阈值最低 80%）。
+if [ -n "$NODE" ]; then
   _d=$(dirname "$NODE")
   if [ -e "$_d/soc_limit" ]; then
-    _print "✓ 检测到 soc_limit → 【精确模式】"
-    _print "  充电阈值 1-100% 全部可用"
+    if node_writable "$_d/soc_limit"; then
+      _print "✓ 检测到 soc_limit → 【精确模式】充电阈值 1-100% 全部可用"
+    else
+      _print "⚠ soc_limit 存在但不可写，实际将退回【兼容模式】（阈值最低 80%）"
+    fi
   else
-    _print "✓ 未检测到 soc_limit → 【兼容模式】"
-    _print "  充电阈值最低 80%（厂商夜间充电上限）"
+    _print "✓ 未检测到 soc_limit → 【兼容模式】充电阈值最低 80%（厂商夜间充电上限）"
   fi
+elif [ -f "$FORCE_FLAG" ]; then
+  _print "⚠ 已跳过检测，节点由守护进程启动时自行探测"
 fi
 
 # ---------- 保存节点原始值/权限，供卸载时还原 ----------
 # 只在首次安装时记录一次（更新时已存在则跳过），确保记录的是系统出厂默认值，
 # 而不是模块自己写进去的值。
-DATA_DIR=/data/adb/bypass_charger
 ORIG_ENV="$DATA_DIR/orig.env"
 if [ -n "$NODE" ] && [ ! -f "$ORIG_ENV" ]; then
   mkdir -p "$DATA_DIR" 2>/dev/null
@@ -102,13 +160,11 @@ fi
 # 时新代码不会生效，表现为「升级了但没变化，得卸载重装才行」。
 # 这里在升级安装时直接：杀旧进程树 → 清运行标记/锁 → 铺新代码到 modules → 立即拉起。
 # 首次安装（无旧目录）跳过，交给重启后的 service.sh 启动。
-OLD_DIR=/data/adb/modules/bypass_charger
 if [ -f "$OLD_DIR/module.prop" ]; then
   _print "──────────────────────────────"
   _print "检测到旧版本，执行「升级后立即生效」"
 
-  # 1. 杀旧进程树（公共函数在 common.sh：daemon_pid / kill_tree / sweep_logcat）
-  . "$MODPATH/common.sh"
+  # 1. 杀旧进程树（common.sh 已在前面加载：daemon_pid / kill_tree / sweep_logcat）
   _dp=$(daemon_pid)
   [ -n "$_dp" ] && kill "$_dp" 2>/dev/null
   for L in "$OLD_DIR/.supervise.lock" /data/adb/bypass_charger/.watch.lock; do
