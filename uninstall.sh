@@ -8,6 +8,12 @@ case "$0" in
   */*) MODDIR=${0%/*} ;;
   *)   MODDIR=/data/adb/modules/bypass_charger ;;
 esac
+# 路径安全：$0 异常时 MODDIR 可能为 "" 或 "/"，rm -rf "$MODDIR/..." 会落到根目录。
+case "$MODDIR" in
+  ""|/) MODDIR=/data/adb/modules/bypass_charger ;;
+  */bypass_charger) ;;
+  *) [ -d "$MODDIR" ] || MODDIR=/data/adb/modules/bypass_charger ;;
+esac
 MODULE_DIR="$MODDIR"
 # 充电控制节点写操作的串行化锁（与守护进程共用，杜绝并发写死锁）
 . "$MODDIR/common.sh"

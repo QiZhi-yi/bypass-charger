@@ -8,16 +8,39 @@ _print() {
 # 作者 / 原作者 / 项目主页由 module.prop 的 author、description 提供，
 # 安装器（KSU/Magisk）会自动打印，这里不再重复输出。
 
+# MODPATH 安全白名单：本模块一切「整目录删除 / 整目录复制」都只允许落在这两个
+# 标准路径上。安装器（Magisk/KernelSU/APatch）正常会传
+# /data/adb/modules_update/bypass_charger，但手动执行、环境异常或变量被污染时
+# MODPATH 可能是空、/、/data 等——此时 rm -rf "$MODPATH" 就是整树误删（A0 事故）。
+# 宁可装不上，也绝不误删。
+_modpath_ok() {
+  case "$1" in
+    /data/adb/modules/bypass_charger|/data/adb/modules_update/bypass_charger) return 0 ;;
+  esac
+  return 1
+}
+
+# 入口闸门：MODPATH 不合法时只打印并退出。此处绝不能调用安装器的 abort——
+# abort 内部同样会 rm -rf $MODPATH，路径非法时调它等于把误删交给安装器执行。
+if ! _modpath_ok "$MODPATH"; then
+  _print "✗ 安装环境异常：MODPATH=[$MODPATH] 不是本模块的标准路径"
+  _print "✗ 为防止误删系统文件，已终止安装（未做任何删除/修改）"
+  exit 1
+fi
+
 # 中止安装：优先用安装器自带的 abort（Magisk/KernelSU 的 abort 会清理 $MODPATH
 # 并退出安装），万一环境没有 abort，就自己删掉模块目录再退出。
 # 目的只有一个：检测不通过时绝不留下一个「装上了却用不了」的模块。
 _abort_install() {
   _print "✗ $1"
   _print "✗ 已中止安装，不会保留本模块"
-  if type abort >/dev/null 2>&1; then
-    abort "$1"
+  # 双保险：删除前再次校验路径（入口已验过一次，防变量在流程中被改写）
+  if _modpath_ok "$MODPATH"; then
+    if type abort >/dev/null 2>&1; then
+      abort "$1"
+    fi
+    rm -rf "$MODPATH" 2>/dev/null
   fi
-  [ -n "$MODPATH" ] && rm -rf "$MODPATH" 2>/dev/null
   exit 1
 }
 

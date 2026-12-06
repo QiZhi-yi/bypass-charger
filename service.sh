@@ -3,6 +3,12 @@
 # 作者: 爱哭的小女孩龍（酷安）
 # 开机后等待系统就绪，再拉起守护进程；单实例由守护进程的 mkdir 锁保证。
 MODDIR=${0%/*}
+# 路径安全：$0 异常时 MODDIR 可能为 "" 或 "/"，rm -f "$MODDIR/.stop" 会落到根目录。
+case "$MODDIR" in
+  ""|/) MODDIR=/data/adb/modules/bypass_charger ;;
+  */bypass_charger) ;;
+  *) [ -d "$MODDIR" ] || MODDIR=/data/adb/modules/bypass_charger ;;
+esac
 
 (
   # 等待开机完成

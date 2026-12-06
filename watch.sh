@@ -13,7 +13,16 @@
 # 误杀正在写 soc_limit 的子 shell 可能写一半，风险很大。
 
 MODDIR=${0%/*}
+# 路径安全：$0 异常时 MODDIR 可能为 "" 或 "/"，rm -rf "$MODDIR/..." 会落到根目录。
+case "$MODDIR" in
+  ""|/) MODDIR=/data/adb/modules/bypass_charger ;;
+  */bypass_charger) ;;
+  *) [ -d "$MODDIR" ] || MODDIR=/data/adb/modules/bypass_charger ;;
+esac
 DATA_DIR=${DATA_DIR_OVERRIDE:-/data/adb/bypass_charger}
+# DATA_DIR_OVERRIDE 是环境变量，可被外部注入；为空或 / 时 rm -rf "$DATA_DIR/.watch.lock"
+# 会落到根目录，回退标准数据目录。
+case "$DATA_DIR" in ""|/) DATA_DIR=/data/adb/bypass_charger ;; esac
 LASTFILE="$DATA_DIR/.plugged"
 LOCK="$DATA_DIR/.watch.lock"
 

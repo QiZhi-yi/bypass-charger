@@ -15,6 +15,13 @@
 #   注意：mksh 下被 TERM/INT 结束的脚本退出码是 1，所以不能用 1 当致命标记。
 
 MODDIR=${0%/*}
+# 路径安全：$0 异常（相对调用 / 根路径 / 空）时 MODDIR 可能被推导成 "" 或 "/"，
+# 后续 rm -rf "$MODDIR/..." 会落到根目录下。异常一律回退标准模块路径。
+case "$MODDIR" in
+  ""|/) MODDIR=/data/adb/modules/bypass_charger ;;
+  */bypass_charger) ;;
+  *) [ -d "$MODDIR" ] || MODDIR=/data/adb/modules/bypass_charger ;;
+esac
 LOCK="$MODDIR/.supervise.lock"
 LOG="$MODDIR/bypass.log"
 WATCH_LOCK="/data/adb/bypass_charger/.watch.lock"

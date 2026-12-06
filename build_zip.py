@@ -18,6 +18,7 @@
 """
 
 import os
+import re
 import sys
 import zipfile
 
@@ -69,8 +70,15 @@ def resolve(candidates):
     return None
 
 
+def safe_version(v):
+    """版本号消毒：module.prop 若被写进 '/' 或 '..'，输出路径会溢出 dist/，
+    随后的 os.remove(out) 可能删到 dist 之外的文件。只保留安全字符。"""
+    v = re.sub(r"[^A-Za-z0-9._-]", "_", v).strip(".")
+    return v or "dev"
+
+
 def main():
-    version = read_version()
+    version = safe_version(read_version())
     dist = os.path.join(BASE, "dist")
     os.makedirs(dist, exist_ok=True)
     out = os.path.join(dist, "bypass-charger-%s.zip" % version)

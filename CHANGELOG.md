@@ -8,6 +8,9 @@
 - 优化：安装检测最多重试 3 次（sysfs 节点在开机早期/驱动重载时会瞬时缺席），升级安装优先沿用旧版本验证过的 `node.path` 缓存，避免误杀可用机型
 - 新增：强制安装逃生门 —— 创建 `/data/adb/bypass_charger/allow_unsupported` 可跳过机型检测，探测列表漏收新机型时用户有自救手段
 - 说明：安装检测全程只读、不做写入测试（升级时旧守护可能仍在运行，写节点正是 11-10 厂商驱动死锁的根因场景）
+- 安全：全模块删除操作穷尽排查（17 处）并加固——`customize.sh` 的 `rm -rf "$MODPATH"` 改为标准路径白名单（仅 `/data/adb/modules{,_update}/bypass_charger`），入口先校验、中止时再校验双保险；MODPATH 非法时连安装器 `abort` 都不调用（其内部同样会删 MODPATH），只打印并退出，杜绝环境异常时整树误删
+- 安全：`supervise.sh` / `watch.sh` / `service.sh` / `uninstall.sh` 的 `MODDIR=${0%/*}` 推导增加异常回退——`$0` 为相对路径/根路径/空时统一回退标准模块路径，防止 `rm -rf "$MODDIR/..."` 落到根目录；`watch.sh` 的 `DATA_DIR_OVERRIDE` 环境变量同样防空值与 `/`
+- 安全：`build_zip.py` 版本号消毒，防止 `module.prop` 的 version 含路径分隔符时输出 zip 溢出 `dist/` 导致 `os.remove` 误删其它文件
 
 ## v10.3.7
 
