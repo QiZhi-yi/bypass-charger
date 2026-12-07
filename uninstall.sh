@@ -27,12 +27,13 @@ ORIG_ENV="$DATA/orig.env"
 SLOCK="$MODDIR/.supervise.lock"
 if [ -f "$SLOCK/pid" ]; then
   SPID=""; read -r SPID 2>/dev/null < "$SLOCK/pid"
-  [ -n "$SPID" ] && kill_tree "$SPID"
+  # 锁内 pid 可能残留并被系统复用：只杀 cmdline 确为看护进程的树
+  kill_tree_if "$SPID" "*supervise.sh*"
 fi
 WLOCK="$DATA/.watch.lock"
 if [ -f "$WLOCK/pid" ]; then
   WPID=""; read -r WPID 2>/dev/null < "$WLOCK/pid"
-  [ -n "$WPID" ] && kill_tree "$WPID"
+  kill_tree_if "$WPID" "*watch.sh*"
 fi
 rm -rf "$SLOCK" "$WLOCK" 2>/dev/null
 sweep_logcat
@@ -59,7 +60,8 @@ if [ -f "$ORIG_ENV" ]; then
   SOC_VAL=$(grep -m1 '^ORIG_SOC_VAL=' "$ORIG_ENV" | cut -d= -f2-)
   [ -z "$VAL" ] && VAL=0
   [ -z "$MODE" ] && MODE=644
-  if [ -n "$NODE" ] && [ -e "$NODE" ]; then
+  # orig.env 是磁盘记录，可能被污染：还原/chmod 前必须过节点白名单
+  if [ -n "$NODE" ] && [ -e "$NODE" ] && node_path_ok "$NODE"; then
     chmod 0660 "$NODE" 2>/dev/null
     write_node "$NODE" "$VAL"
     chmod "$MODE" "$NODE" 2>/dev/null
@@ -92,7 +94,7 @@ set -- /sys/devices/platform/smart_charge/soc_limit \
 [ -n "$SOC_FILE" ] && set -- "$SOC_FILE" "$@"
 SOC_DONE=""
 for s in "$@"; do
-  [ -n "$s" ] && [ -e "$s" ] && {
+  [ -n "$s" ] && [ -e "$s" ] && node_path_ok "$s" && {
     case "
 $SOC_DONE
 " in *"

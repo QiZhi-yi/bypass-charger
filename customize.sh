@@ -87,7 +87,8 @@ else
   # 1) 旧版本验证过的节点缓存优先采纳：升级时直接沿用，避免被误判为不支持
   if [ -f "$OLD_DIR/node.path" ]; then
     _c=""; read -r _c 2>/dev/null < "$OLD_DIR/node.path"
-    [ -n "$_c" ] && [ -e "$_c" ] && NODE="$_c"
+    # 缓存可能被污染：只采纳白名单节点路径（污染时进入正式探测，不会误杀）
+    [ -n "$_c" ] && [ -e "$_c" ] && node_path_ok "$_c" && NODE="$_c"
   fi
   # 2) 正式探测，最多 3 次（每次间隔 2 秒）。
   #    sysfs 节点在开机早期/驱动重载时会瞬时缺席，只探一次会误杀可用机型。
@@ -142,7 +143,7 @@ fi
 # 只在首次安装时记录一次（更新时已存在则跳过），确保记录的是系统出厂默认值，
 # 而不是模块自己写进去的值。
 ORIG_ENV="$DATA_DIR/orig.env"
-if [ -n "$NODE" ] && [ ! -f "$ORIG_ENV" ]; then
+if [ -n "$NODE" ] && node_path_ok "$NODE" && [ ! -f "$ORIG_ENV" ]; then
   mkdir -p "$DATA_DIR" 2>/dev/null
   _val=$(cat "$NODE" 2>/dev/null)
   _mode=$(stat -c '%a' "$NODE" 2>/dev/null)
@@ -193,7 +194,8 @@ if [ -f "$OLD_DIR/module.prop" ]; then
   for L in "$OLD_DIR/.supervise.lock" /data/adb/bypass_charger/.watch.lock; do
     if [ -f "$L/pid" ]; then
       _p=$(cat "$L/pid" 2>/dev/null)
-      [ -n "$_p" ] && kill_tree "$_p"
+      # 锁内 pid 可能残留并被系统复用：只杀 cmdline 匹配的进程树
+      kill_tree_if "$_p" "*supervise.sh*" || kill_tree_if "$_p" "*watch.sh*"
     fi
   done
   sweep_logcat

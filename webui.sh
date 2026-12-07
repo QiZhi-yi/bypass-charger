@@ -34,7 +34,8 @@ find_node() {
   # 1. 缓存路径仍有效就直接用
   if [ -f "$NODE_CACHE" ]; then
     _c=""; read -r _c 2>/dev/null < "$NODE_CACHE"
-    if [ -n "$_c" ] && [ -e "$_c" ]; then
+    # 缓存文件可能被污染：只采纳白名单内的节点路径，否则重新探测
+    if [ -n "$_c" ] && [ -e "$_c" ] && node_path_ok "$_c"; then
       echo "$_c"; return 0
     fi
   fi
@@ -100,6 +101,12 @@ render_conf() {
 }
 
 ensure_conf() {
+  # 配置被污染（非白名单键/值，可能带 $(...) 注入）时整份重置：
+  # 清空后走下面的规范化重写（read_key 读不到值 → 全部用默认），
+  # 宁可丢一次设置，也绝不让 status 里的 source 执行注入命令。
+  if [ -f "$CONF_FILE" ] && ! conf_sane "$CONF_FILE"; then
+    : > "$CONF_FILE" 2>/dev/null
+  fi
   if [ ! -f "$CONF_FILE" ]; then
     mkdir -p "/data/adb/bypass_charger" 2>/dev/null
     # 迁移旧版：旧配置在模块目录内（先把值读出来，再按新格式重写）

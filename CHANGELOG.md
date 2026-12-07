@@ -11,6 +11,10 @@
 - 安全：全模块删除操作穷尽排查（17 处）并加固——`customize.sh` 的 `rm -rf "$MODPATH"` 改为标准路径白名单（仅 `/data/adb/modules{,_update}/bypass_charger`），入口先校验、中止时再校验双保险；MODPATH 非法时连安装器 `abort` 都不调用（其内部同样会删 MODPATH），只打印并退出，杜绝环境异常时整树误删
 - 安全：`supervise.sh` / `watch.sh` / `service.sh` / `uninstall.sh` 的 `MODDIR=${0%/*}` 推导增加异常回退——`$0` 为相对路径/根路径/空时统一回退标准模块路径，防止 `rm -rf "$MODDIR/..."` 落到根目录；`watch.sh` 的 `DATA_DIR_OVERRIDE` 环境变量同样防空值与 `/`
 - 安全：`build_zip.py` 版本号消毒，防止 `module.prop` 的 version 含路径分隔符时输出 zip 溢出 `dist/` 导致 `os.remove` 误删其它文件
+- 安全：**节点写入白名单** `node_path_ok()` —— `write_node` 的目标路径可能来自磁盘缓存（`node.path`）或卸载记录（`orig.env`），这些文件被污染时会把值写进任意文件；现在只接受 `/sys/` 下的 `smart_night` / `night_charging` / `soc_limit` 且拒绝 `..` 穿越，安装/卸载时的 `chmod` 还原同样过白名单
+- 安全：**查杀防误杀** —— `kill_tree` 拒绝非数字、pid≤2（init/kthreadd）与调用者自身；新增 `kill_tree_if()` 只杀 cmdline 匹配的进程树，`uninstall.sh` 与 `customize.sh` 升级段改用之：锁文件里的 pid 会残留并被系统复用，不认 cmdline 直接杀可能杀掉复用该 pid 的系统进程
+- 安全：**配置 source 注入防线** `conf_sane()` —— `config.sh` 权限 666，被写入 `ENABLED=$(...)`、`PATH=` 等内容时 source 即 root 命令执行；现在守护进程 source 前先校验（污染则忽略并警告、按默认值运行），WebUI `ensure_conf` 发现污染直接整份重置为默认配置
+- 安全：WebUI 前端 `setKey()` 增加与后端一致的键/值白名单 —— 参数是拼进 shell 命令字符串的，后端校验挡不住 shell 先按分号/空格分词（`1; reboot` 中 `reboot` 会以 root 执行），现在非法参数在前端即被拦截、不发起任何 exec
 
 ## v10.3.7
 

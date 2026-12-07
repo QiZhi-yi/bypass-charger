@@ -65,7 +65,8 @@ find_node() {
   # 1. 缓存路径仍有效就直接用（避免每次轮询都做搜索）
   if [ -f "$NODE_CACHE" ]; then
     _c=""; read -r _c 2>/dev/null < "$NODE_CACHE"
-    if [ -n "$_c" ] && [ -e "$_c" ]; then
+    # 缓存文件可能被污染：只采纳白名单内的节点路径，否则重新探测
+    if [ -n "$_c" ] && [ -e "$_c" ] && node_path_ok "$_c"; then
       echo "$_c"; return 0
     fi
   fi
@@ -264,6 +265,8 @@ fi
 lg "守护进程启动 PID=$$"
 
 # ---------- 主循环 ----------
+# 配置污染警告只刷一次（conf_sane 拦截时置 1）
+CONF_WARNED=""
 # 记录上一轮生效的阈值，用于判断配置是否被改动
 LAST_EN=""
 LAST_DI=""
@@ -288,8 +291,17 @@ while :; do
   _pnow=""; read -r _pnow 2>/dev/null < "$PID_FILE"
   [ "$_pnow" = "$SELF" ] || echo "$SELF" > "$PID_FILE" 2>/dev/null
 
-  # 每轮重新加载配置，实现 WebUI 热改
-  [ -f "$CONF_FILE" ] && . "$CONF_FILE" 2>/dev/null
+  # 每轮重新加载配置，实现 WebUI 热改。
+  # source 前白名单校验：config.sh 权限 666，被写入 $(...) / PATH= 等内容时
+  # source 即 root 命令执行；判污染则忽略本文件（下方数值兜底生效），只警告一次。
+  if [ -f "$CONF_FILE" ]; then
+    if conf_sane "$CONF_FILE"; then
+      . "$CONF_FILE" 2>/dev/null
+    elif [ "$CONF_WARNED" != "1" ]; then
+      CONF_WARNED=1
+      lgw "配置文件含非法键/值，已忽略并用默认值运行（打开 WebUI 状态页会自动重置为默认配置）"
+    fi
+  fi
 
   [ -z "$ENABLED" ] && ENABLED=1
   [ -z "$ENABLE_THRESHOLD" ] && ENABLE_THRESHOLD=80

@@ -655,6 +655,17 @@
 
   /* ---------------- 操作 ---------------- */
   function setKey(k, v){
+    // 命令注入防线：k/v 是拼进 shell 命令字符串的，ksu.exec 会经 shell 解析。
+    // 后端 set_key 的白名单挡不住 shell 先按分号/空格分词
+    // （"1; reboot" 到达后端时只剩 "set ENABLED 1"，reboot 已被 shell 以 root 执行）。
+    // 因此这里先做与后端一致的校验，不合法直接拒绝，不发起任何 exec。
+    var okKey = /^(ENABLED|ENABLE_THRESHOLD|DISABLE_THRESHOLD|CHECK_INTERVAL|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END)$/.test(k);
+    var isTime = (k === "SCHEDULE_START" || k === "SCHEDULE_END");
+    var sv = String(v);
+    var okVal = isTime ? /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(sv) : /^[0-9]+$/.test(sv);
+    if (!okKey || !okVal) {
+      return Promise.reject(new Error("非法参数，已拦截（未执行任何命令）"));
+    }
     return run("/system/bin/sh " + SH + " set " + k + " " + v).then(function(out){
       var t = String(out || "").trim();
       if (t.indexOf("OK=") !== 0) throw new Error(t || "设置未生效");
