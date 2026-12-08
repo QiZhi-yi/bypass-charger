@@ -109,7 +109,7 @@
   /* 日志（可折叠） */
   .log-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
   .log-head .card-t{margin-bottom:0}
-  .log-arrow{color:var(--tx2);font-size:.8rem;transition:.2s}
+  .log-arrow{color:var(--tx2);font-size:1.2rem;line-height:1;transition:.2s}
   /* 折叠区内容与标题的间距（时间区自带 margin-top，故更小） */
   #thrBody{margin-top:.85rem}
   #schedBody{margin-top:.2rem}
@@ -206,7 +206,7 @@
         <input type="range" id="t2" min="1" max="99" step="1" value="75">
       </div>
       <div class="hint" id="hint">恢复阈值需低于停止阈值，至少相差 5%；否则会在同一电量反复开关。</div>
-      <button id="btnSave">保存阈值</button>
+      <button id="btnSave" hidden>保存阈值</button>
     </div>
   </section>
 
@@ -262,7 +262,7 @@
       </div>
       <div class="hint" id="schedHint">定时关闭，全天启用旁路</div>
       <div class="hint" style="margin-top:2px;color:#5c6473">长按按钮可以更快设置时间</div>
-      <button id="btnSchedSave">保存定时</button>
+      <button id="btnSchedSave" hidden>保存定时</button>
     </div>
   </section>
 
@@ -496,6 +496,7 @@
     sched[key] = v;
     dirty.sched = true;
     renderSched();
+    el("btnSchedSave").hidden = false;
   }
   // 步进按钮：单击 ±1，长按连续增减
   (function(){
@@ -598,6 +599,9 @@
     if (!dirty.t1) { el("t1").value = s.ENABLE_THRESHOLD; el("v1").textContent = s.ENABLE_THRESHOLD + "%"; }
     if (!dirty.t2) { el("t2").value = s.DISABLE_THRESHOLD; el("v2").textContent = s.DISABLE_THRESHOLD + "%"; }
     if (!dirty.t3) { el("t3").value = s.CHECK_INTERVAL; el("v3").textContent = s.CHECK_INTERVAL + " 秒"; }
+    // 有未保存改动才显示对应保存按钮
+    el("btnSave").hidden = !(dirty.t1 || dirty.t2);
+    el("btnSchedSave").hidden = !dirty.sched;
 
     // 定时旁路（依赖主开关：主开关关时禁用）
     var schedOn = s.SCHEDULE_ENABLED === "1";
@@ -708,6 +712,9 @@
     opMsg("");
     el("swEnable").disabled = true;
     el("swSched").disabled = true;
+    el("t1").disabled = true;
+    el("t2").disabled = true;
+    el("t3").disabled = true;
     // 操作期间禁用所有按钮，防止连点排队多个保存导致卡死
     el("btnSave").disabled = true;
     el("btnSchedSave").disabled = true;
@@ -717,6 +724,9 @@
       .catch(function(e){ opMsg("操作失败：" + e.message, false); })
       .then(function(){
         busy = false;
+        el("t1").disabled = false;
+        el("t2").disabled = false;
+        el("t3").disabled = false;
         el("btnSave").disabled = false;
         el("btnSchedSave").disabled = false;
         el("btnStart").disabled = false;
@@ -728,29 +738,20 @@
   el("swEnable").addEventListener("change", function(){
     var on = this.checked;
     withBusy(function(){
+      if (on) opMsg("正在打开并拉起守护进程", true);
       return setKey("ENABLED", on ? "1" : "0").then(function(){
         opMsg(on ? "已启用旁路供电" : "已停用，后台进程已退出，充电由系统托管", true);
       });
     });
   });
 
-  // 滑块消抖：拖动时 input 事件非常密集，数值标签只渲染停手前的最后一次，
-  // 避免数字快速跳动看不清；dirty 仍在首次输入时立即置位，防止轮询把值刷回去。
-  function debounce(fn, wait){
-    var t = null;
-    return function(){
-      var self = this, args = arguments;
-      if (t) clearTimeout(t);
-      t = setTimeout(function(){ t = null; fn.apply(self, args); }, wait);
-    };
-  }
-
   function bindSlider(id, labelId, fmt){
     var s = el(id);
-    var paintVal = debounce(function(v){ el(labelId).textContent = fmt(v); }, 120);
     s.addEventListener("input", function(){
       dirty[id] = true;
-      paintVal(this.value);
+      el(labelId).textContent = fmt(this.value);
+      // 阈值改动后才显示保存按钮；巡检间隔是改完立即生效，不需要按钮
+      if (id === "t1" || id === "t2") el("btnSave").hidden = false;
     });
   }
   bindSlider("t1", "v1", function(v){ return v + "%"; });
@@ -760,19 +761,36 @@
   el("btnSave").addEventListener("click", function(){
     var t1 = parseInt(el("t1").value, 10);
     var t2 = parseInt(el("t2").value, 10);
-    var t3 = parseInt(el("t3").value, 10);
     if (t2 >= t1) { opMsg("提示：憨憨，恢复充电阈值比停止充电阈值还要高永远都不会充电喔~", false); return; }
     if (t1 - t2 < 5) { opMsg("未保存：两个阈值至少相差 5%（当前相差 " + (t1 - t2) + "%）", false); return; }
     withBusy(function(){
       return setKey("ENABLE_THRESHOLD", t1)
         .then(function(){ return setKey("DISABLE_THRESHOLD", t2); })
-        .then(function(){ return setKey("CHECK_INTERVAL", t3); })
         .then(function(){ return run("/system/bin/sh " + SH + " status"); })
         .then(function(txt){
           var s = parseKV(txt);
-          dirty.t1 = dirty.t2 = dirty.t3 = false;
+          dirty.t1 = dirty.t2 = false;
           paint(s);
-          opMsg("已保存并回读确认：停止 " + s.ENABLE_THRESHOLD + "% / 恢复 " + s.DISABLE_THRESHOLD + "% / 间隔 " + s.CHECK_INTERVAL + " 秒", true);
+          opMsg("已保存并回读确认：停止 " + s.ENABLE_THRESHOLD + "% / 恢复 " + s.DISABLE_THRESHOLD + "%", true);
+        });
+    });
+  });
+
+  // 巡检间隔不需要保存按钮：松手即写配置，守护进程收到 USR1 后立即按新间隔运行
+  el("t3").addEventListener("change", function(){
+    var v = parseInt(this.value, 10);
+    withBusy(function(){
+      return setKey("CHECK_INTERVAL", v)
+        .then(function(){ return run("/system/bin/sh " + SH + " status"); })
+        .then(function(txt){
+          var s = parseKV(txt);
+          dirty.t3 = false;
+          paint(s);
+          opMsg("巡检间隔已保存并生效：" + s.CHECK_INTERVAL + " 秒", true);
+        })
+        .catch(function(e){
+          dirty.t3 = false;
+          throw e;
         });
     });
   });
