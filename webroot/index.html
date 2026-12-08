@@ -110,6 +110,9 @@
   .log-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
   .log-head .card-t{margin-bottom:0}
   .log-arrow{color:var(--tx2);font-size:.8rem;transition:.2s}
+  /* 折叠区内容与标题的间距（时间区自带 margin-top，故更小） */
+  #thrBody{margin-top:.85rem}
+  #schedBody{margin-top:.2rem}
   pre.log{margin:.8rem 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.68rem;
     line-height:1.65;color:#9aa4b2;max-height:12rem;overflow-y:auto;
     background:#0b0d11;border-radius:.6rem;padding:.7rem;white-space:pre-wrap;
@@ -183,23 +186,28 @@
 
     <div class="divider"></div>
 
-    <div class="card-t">充电阈值</div>
-    <div class="sl">
-      <div class="sl-h">
-        <span class="sl-l">停止充电</span>
-        <span class="sl-v" id="v1">80%</span>
-      </div>
-      <input type="range" id="t1" min="1" max="100" step="1" value="80">
+    <div class="log-head" id="thrHead">
+      <div class="card-t">充电阈值</div>
+      <span class="log-arrow" id="thrArrow">▾</span>
     </div>
-    <div class="sl">
-      <div class="sl-h">
-        <span class="sl-l">恢复充电</span>
-        <span class="sl-v" id="v2">75%</span>
+    <div id="thrBody">
+      <div class="sl">
+        <div class="sl-h">
+          <span class="sl-l">停止充电</span>
+          <span class="sl-v" id="v1">80%</span>
+        </div>
+        <input type="range" id="t1" min="1" max="100" step="1" value="80">
       </div>
-      <input type="range" id="t2" min="1" max="99" step="1" value="75">
+      <div class="sl">
+        <div class="sl-h">
+          <span class="sl-l">恢复充电</span>
+          <span class="sl-v" id="v2">75%</span>
+        </div>
+        <input type="range" id="t2" min="1" max="99" step="1" value="75">
+      </div>
+      <div class="hint" id="hint">恢复阈值需低于停止阈值，至少相差 5%；否则会在同一电量反复开关。</div>
+      <button id="btnSave">保存阈值</button>
     </div>
-    <div class="hint" id="hint">恢复阈值需低于停止阈值，至少相差 5%；否则会在同一电量反复开关。</div>
-    <button id="btnSave">保存阈值</button>
   </section>
 
   <section class="card">
@@ -213,43 +221,49 @@
         <span></span>
       </label>
     </div>
-    <div class="time-row">
-      <div>
-        <label class="time-l">开始时间</label>
-        <div class="time-sel" id="schedStartBox">
-          <div class="step">
-            <button class="step-btn" data-k="startH" data-d="1">▲</button>
-            <div class="step-val" id="schedStartH">23</div>
-            <button class="step-btn" data-k="startH" data-d="-1">▼</button>
-          </div>
-          <span class="time-colon">:</span>
-          <div class="step">
-            <button class="step-btn" data-k="startM" data-d="1">▲</button>
-            <div class="step-val" id="schedStartM">00</div>
-            <button class="step-btn" data-k="startM" data-d="-1">▼</button>
-          </div>
-        </div>
-      </div>
-      <div>
-        <label class="time-l">结束时间</label>
-        <div class="time-sel" id="schedEndBox">
-          <div class="step">
-            <button class="step-btn" data-k="endH" data-d="1">▲</button>
-            <div class="step-val" id="schedEndH">07</div>
-            <button class="step-btn" data-k="endH" data-d="-1">▼</button>
-          </div>
-          <span class="time-colon">:</span>
-          <div class="step">
-            <button class="step-btn" data-k="endM" data-d="1">▲</button>
-            <div class="step-val" id="schedEndM">00</div>
-            <button class="step-btn" data-k="endM" data-d="-1">▼</button>
-          </div>
-        </div>
-      </div>
+    <div class="log-head" id="schedHead" style="margin-top:.9rem">
+      <div class="card-t">定时设置</div>
+      <span class="log-arrow" id="schedArrow">▾</span>
     </div>
-    <div class="hint" id="schedHint">定时关闭，全天启用旁路</div>
-    <div class="hint" style="margin-top:2px;color:#5c6473">长按按钮可以更快设置时间</div>
-    <button id="btnSchedSave">保存定时</button>
+    <div id="schedBody">
+      <div class="time-row">
+        <div>
+          <label class="time-l">开始时间</label>
+          <div class="time-sel" id="schedStartBox">
+            <div class="step">
+              <button class="step-btn" data-k="startH" data-d="1">▲</button>
+              <div class="step-val" id="schedStartH">23</div>
+              <button class="step-btn" data-k="startH" data-d="-1">▼</button>
+            </div>
+            <span class="time-colon">:</span>
+            <div class="step">
+              <button class="step-btn" data-k="startM" data-d="1">▲</button>
+              <div class="step-val" id="schedStartM">00</div>
+              <button class="step-btn" data-k="startM" data-d="-1">▼</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="time-l">结束时间</label>
+          <div class="time-sel" id="schedEndBox">
+            <div class="step">
+              <button class="step-btn" data-k="endH" data-d="1">▲</button>
+              <div class="step-val" id="schedEndH">07</div>
+              <button class="step-btn" data-k="endH" data-d="-1">▼</button>
+            </div>
+            <span class="time-colon">:</span>
+            <div class="step">
+              <button class="step-btn" data-k="endM" data-d="1">▲</button>
+              <div class="step-val" id="schedEndM">00</div>
+              <button class="step-btn" data-k="endM" data-d="-1">▼</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="hint" id="schedHint">定时关闭，全天启用旁路</div>
+      <div class="hint" style="margin-top:2px;color:#5c6473">长按按钮可以更快设置时间</div>
+      <button id="btnSchedSave">保存定时</button>
+    </div>
   </section>
 
   <section class="card">
@@ -652,6 +666,8 @@
         var t = String(txt || "").replace(/^\s*LOG=/, "");
         t = t.replace(/\\n/g, "\n").trim();
         el("log").textContent = t || "(暂无日志)";
+        // 处于跟随状态时，日志更新后仍然停最新一条
+        if (logOpen && logAuto) logScrollEnd();
       })
       .catch(function(){ el("log").textContent = "(读取失败)"; });
   }
@@ -718,11 +734,23 @@
     });
   });
 
+  // 滑块消抖：拖动时 input 事件非常密集，数值标签只渲染停手前的最后一次，
+  // 避免数字快速跳动看不清；dirty 仍在首次输入时立即置位，防止轮询把值刷回去。
+  function debounce(fn, wait){
+    var t = null;
+    return function(){
+      var self = this, args = arguments;
+      if (t) clearTimeout(t);
+      t = setTimeout(function(){ t = null; fn.apply(self, args); }, wait);
+    };
+  }
+
   function bindSlider(id, labelId, fmt){
     var s = el(id);
+    var paintVal = debounce(function(v){ el(labelId).textContent = fmt(v); }, 120);
     s.addEventListener("input", function(){
       dirty[id] = true;
-      el(labelId).textContent = fmt(this.value);
+      paintVal(this.value);
     });
   }
   bindSlider("t1", "v1", function(v){ return v + "%"; });
@@ -774,13 +802,66 @@
     });
   });
 
-  // 日志折叠
+  /* ---------------- 折叠区（阈值 / 定时） ---------------- */
+  function bindCollapse(headId, bodyId, arrowId, open){
+    var body = el(bodyId), arrow = el(arrowId);
+    function apply(o){
+      body.hidden = !o;
+      arrow.textContent = o ? "▾" : "▸";
+    }
+    apply(!!open);
+    el(headId).addEventListener("click", function(){ apply(body.hidden); });
+  }
+  bindCollapse("thrHead", "thrBody", "thrArrow", true);
+  bindCollapse("schedHead", "schedBody", "schedArrow", true);
+
+  /* ---------------- 日志折叠与自动跟随 ---------------- */
   var logOpen = false;
+  var logAuto = true;          // 是否自动跳到最新一条
+  var logIdleTimer = null;
+  var LOG_IDLE_MS = 35000;     // 手动翻日志后，停手 35 秒恢复自动跟随
+
+  function logAtEnd(){
+    var n = el("log");
+    return (n.scrollHeight - n.scrollTop - n.clientHeight) <= 24;
+  }
+  function logScrollEnd(){
+    var n = el("log");
+    n.scrollTop = n.scrollHeight;
+  }
+  function logResumeAuto(){
+    logAuto = true;
+    if (logIdleTimer) { clearTimeout(logIdleTimer); logIdleTimer = null; }
+  }
+  function logPauseAuto(){
+    logAuto = false;
+    if (logIdleTimer) clearTimeout(logIdleTimer);
+    logIdleTimer = setTimeout(function(){
+      logIdleTimer = null;
+      logAuto = true;
+      logScrollEnd();
+    }, LOG_IDLE_MS);
+  }
+
+  // 手动翻动：离开底部即暂停跟随并重新计时；滑回底部立即恢复跟随
+  el("log").addEventListener("scroll", function(){
+    if (!logOpen) return;
+    if (logAtEnd()) logResumeAuto();
+    else logPauseAuto();
+  });
+
   el("logHead").addEventListener("click", function(){
     logOpen = !logOpen;
     el("log").hidden = !logOpen;
     el("logArrow").textContent = logOpen ? "▾" : "▸";
-    if (logOpen) refreshLog();
+    if (logOpen) {
+      logResumeAuto();
+      logScrollEnd();     // 展开立即跳到当前最后一条
+      refreshLog();       // 刷新回来后再跳一次
+    } else if (logIdleTimer) {
+      clearTimeout(logIdleTimer);
+      logIdleTimer = null;
+    }
   });
 
   el("btnStart").addEventListener("click", function(){
