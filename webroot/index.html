@@ -188,9 +188,9 @@
 
     <div class="log-head" id="thrHead">
       <div class="card-t">充电阈值</div>
-      <span class="log-arrow" id="thrArrow">▾</span>
+      <span class="log-arrow" id="thrArrow">▸</span>
     </div>
-    <div id="thrBody">
+    <div id="thrBody" hidden>
       <div class="sl">
         <div class="sl-h">
           <span class="sl-l">停止充电</span>
@@ -223,9 +223,9 @@
     </div>
     <div class="log-head" id="schedHead" style="margin-top:.9rem">
       <div class="card-t">定时设置</div>
-      <span class="log-arrow" id="schedArrow">▾</span>
+      <span class="log-arrow" id="schedArrow">▸</span>
     </div>
-    <div id="schedBody">
+    <div id="schedBody" hidden>
       <div class="time-row">
         <div>
           <label class="time-l">开始时间</label>
@@ -830,8 +830,8 @@
     apply(!!open);
     el(headId).addEventListener("click", function(){ apply(body.hidden); });
   }
-  bindCollapse("thrHead", "thrBody", "thrArrow", true);
-  bindCollapse("schedHead", "schedBody", "schedArrow", true);
+  bindCollapse("thrHead", "thrBody", "thrArrow", false);
+  bindCollapse("schedHead", "schedBody", "schedArrow", false);
 
   /* ---------------- 日志折叠与自动跟随 ---------------- */
   var logOpen = false;
