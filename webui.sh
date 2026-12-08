@@ -71,7 +71,7 @@ conf_default() {
 
 conf_comment() {
   case "$1" in
-    ENABLED)            echo "模块总开关：1=启用旁路 / 0=关闭（关闭后恢复充电）" ;;
+    ENABLED)            echo "模块总开关：1=启用旁路 / 0=关闭（恢复充电并退出进程）" ;;
     ENABLE_THRESHOLD)   echo "停止充电阈值(%)：电量升到此值开启旁路" ;;
     DISABLE_THRESHOLD)  echo "恢复充电阈值(%)：电量降到此值恢复充电，须低于停止阈值至少 5" ;;
     CHECK_INTERVAL)     echo "巡检间隔(秒)：插电时多久检查一次电量，5-600" ;;
@@ -215,6 +215,61 @@ kill_watch() {
   sweep_logcat
 }
 
+# ============================================================
+# 模块关闭 / 启用：关闭 = 恢复充电 + 退出全部后台进程
+#
+# 以前关闭总开关只是把 ENABLED 写成 0，守护进程仍每 60 秒醒一次，
+# 看护、监听与 logcat 也一直常驻，关闭模块后仍然耗电。
+# 现在关闭总开关直接停掉「看护 → 守护 → 监听」整条链路，并恢复充电；
+# 重新打开时再重新拉起，做到「不启用就不耗电」。
+# ============================================================
+stop_all() {
+  # 先写停止标记：看护/监听/守护看到后都不会再被拉起
+  : > "$MODULE_DIR/.stop" 2>/dev/null
+
+  # 先停看护（它会拉起守护与监听），再停守护，避免杀守护的间隙又被拉起
+  if supervisor_alive; then
+    _sp=""; read -r _sp 2>/dev/null < "$MODULE_DIR/.supervise.lock/pid"
+    [ -n "$_sp" ] && kill_tree "$_sp"
+    rm -rf "$MODULE_DIR/.supervise.lock" 2>/dev/null
+  fi
+
+  # 停守护：TERM 让它走 cleanup；长睡时 3 秒内不醒就整树 -9
+  PID=$(daemon_pid)
+  if [ -n "$PID" ]; then
+    kill "$PID" 2>/dev/null
+    i=0
+    while [ -d "/proc/$PID" ] && [ "$i" -lt 15 ]; do
+      sleep 0.2; i=$((i + 1))
+    done
+    [ -d "/proc/$PID" ] && kill_tree "$PID" 2>/dev/null
+    sleep 0.5
+  fi
+
+  # 停监听（含 logcat 子进程）
+  kill_watch
+
+  # 兜底恢复充电（守护被 -9 时 cleanup 不会执行）
+  NODE=$(find_node)
+  if [ -n "$NODE" ]; then
+    write_node "$NODE" 0
+    _sd=${NODE%/*}
+    [ -e "$_sd/soc_limit" ] && write_node "$_sd/soc_limit" 100
+  fi
+}
+
+start_all() {
+  rm -f "$MODULE_DIR/.stop" 2>/dev/null
+  if ! supervisor_alive; then
+    ( sh "$MODULE_DIR/supervise.sh" >/dev/null 2>&1 & )
+    sleep 2
+  fi
+  # 已在长睡的真实守护立刻醒来重新裁决
+  _dp=$(daemon_pid)
+  [ -n "$_dp" ] && kill -USR1 "$_dp" 2>/dev/null
+  return 0
+}
+
 case "$1" in
   status)
     MYUID=$(id -u 2>/dev/null)
@@ -316,6 +371,23 @@ case "$1" in
     echo "$(date '+%m-%d %H:%M:%S') set $2=$3 old=$_old result=$_r uid=$(id -u 2>/dev/null)" >> "$_wl" 2>/dev/null
     _n=$(wc -l < "$_wl" 2>/dev/null)
     [ -n "$_n" ] && [ "$_n" -gt 300 ] && tail -150 "$_wl" > "$_wl.tmp" 2>/dev/null && mv "$_wl.tmp" "$_wl" 2>/dev/null
+    # 总开关是特殊键：关闭要恢复充电并退出全部进程，打开要重新拉起
+    case "$_r" in
+      OK=*)
+        if [ "$2" = "ENABLED" ]; then
+          case "$3" in
+            0)
+              stop_all
+              echo "$(date '+%m-%d %H:%M:%S') [I] WebUI：关闭旁路供电，已恢复充电并退出所有进程" >> "$LOG_FILE" 2>/dev/null
+              ;;
+            1)
+              start_all
+              echo "$(date '+%m-%d %H:%M:%S') [I] WebUI：开启旁路供电，已拉起看护/守护/监听" >> "$LOG_FILE" 2>/dev/null
+              ;;
+          esac
+        fi
+        ;;
+    esac
     # 通知守护进程立刻重新裁决，不必等满一个巡检周期
     _dpid=$(daemon_pid)
     [ -n "$_dpid" ] && kill -USR1 "$_dpid" 2>/dev/null
@@ -335,47 +407,20 @@ case "$1" in
     ;;
 
   start)
-    # 手动拉起守护（配置里 ENABLED 保持原样）。清掉停止标记，交给看护管理。
-    rm -f "$MODULE_DIR/.stop" 2>/dev/null
-    if supervisor_alive; then
+    # 手动拉起守护（配置里 ENABLED 保持原样）。模块已关闭时不允许单独启动。
+    if [ "$(read_key ENABLED)" = "0" ]; then
+      echo "ERR=disabled"
+    elif supervisor_alive; then
+      start_all
       echo "OK=already_running"
     else
-      ( sh "$MODULE_DIR/supervise.sh" >/dev/null 2>&1 & )
-      sleep 2
+      start_all
       echo "OK=started"
     fi
     ;;
 
   stop)
-    # 写停止标记让看护不再拉起，再杀守护走 cleanup 恢复充电
-    : > "$MODULE_DIR/.stop" 2>/dev/null
-    PID=$(daemon_pid)
-    if [ -n "$PID" ]; then
-      kill "$PID" 2>/dev/null          # TERM：让守护进程走 cleanup 自己释放锁
-      i=0
-      while [ -d "/proc/$PID" ] && [ "$i" -lt 15 ]; do
-        sleep 0.2; i=$((i + 1))
-      done
-      # 仍活着才强杀，避免留僵尸进程继续写节点
-      [ -d "/proc/$PID" ] && kill -9 "$PID" 2>/dev/null
-      sleep 0.5
-    fi
-    # 停看护（它可能正处在退避长睡里，不杀的话 stop 看着要等很久才生效）
-    if supervisor_alive; then
-      _sp=""; read -r _sp 2>/dev/null < "$MODULE_DIR/.supervise.lock/pid"
-      [ -n "$_sp" ] && kill_tree "$_sp"
-      rm -rf "$MODULE_DIR/.supervise.lock" 2>/dev/null
-    fi
-    # 停插拔监听器（含 logcat 子进程）
-    kill_watch
-    # 进程确认退出后再兜底清理，避免误删新实例刚拿到的锁
-    NODE=$(find_node)
-    if [ -n "$NODE" ]; then
-      write_node "$NODE" 0
-      # 精确模式：放开 soc_limit，避免上限残留导致不充电
-      _sd=${NODE%/*}
-      [ -e "$_sd/soc_limit" ] && write_node "$_sd/soc_limit" 100
-    fi
+    stop_all
     echo "OK=stopped"
     ;;
 

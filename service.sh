@@ -19,6 +19,16 @@ esac
   done
   sleep 10
 
+  # 模块总开关为 0（用户关闭）时不启动任何进程，关闭状态不耗电。
+  # 只读解析 config，避免 source 外部文件；异常/缺失按启用处理。
+  _conf=/data/adb/bypass_charger/config.sh
+  _en=1
+  [ -f "$_conf" ] && _en=$(sed -n 's/^ENABLED=\([0-9][0-9]*\).*/\1/p' "$_conf" | tail -1)
+  [ -z "$_en" ] && _en=1
+  if [ "$_en" = "0" ]; then
+    exit 0
+  fi
+
   # 开机是新的生命周期，清掉上次遗留的「手动停止」标记，确保守护正常拉起
   rm -f "$MODDIR/.stop" 2>/dev/null
 

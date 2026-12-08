@@ -210,9 +210,18 @@ if [ -f "$OLD_DIR/module.prop" ]; then
   # 3. 把新代码铺到 modules 目录（先杀后铺，避免覆盖正在运行的脚本）
   cp -a "$MODPATH/." "$OLD_DIR/"
 
-  # 4. 立即拉起看护进程（后台，脱离安装器；supervise 会再拉起守护与监听）
-  nohup sh "$OLD_DIR/supervise.sh" >/dev/null 2>&1 &
-  _print "✓ 已用新版本重启守护进程（无需重启手机）"
+  # 4. 立即拉起看护进程（后台，脱离安装器；supervise 会再拉起守护与监听）。
+  #    模块处于关闭状态（ENABLED=0）时不拉起，避免升级后又开始后台轮询耗电。
+  _en=1
+  _conf=/data/adb/bypass_charger/config.sh
+  [ -f "$_conf" ] && _en=$(sed -n 's/^ENABLED=\([0-9][0-9]*\).*/\1/p' "$_conf" | tail -1)
+  [ -z "$_en" ] && _en=1
+  if [ "$_en" = "0" ]; then
+    _print "✓ 模块当前为关闭状态，未启动进程（WebUI 打开开关后才会启动）"
+  else
+    nohup sh "$OLD_DIR/supervise.sh" >/dev/null 2>&1 &
+    _print "✓ 已用新版本重启守护进程（无需重启手机）"
+  fi
 fi
 
 _print "──────────────────────────────"

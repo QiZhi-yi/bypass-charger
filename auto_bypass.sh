@@ -276,7 +276,7 @@ fi
 
 if [ ! -f "$CONF_FILE" ]; then
   cat > "$CONF_FILE" <<-EOF
-ENABLED=1  # 模块总开关：1=启用旁路 / 0=关闭（关闭后恢复充电）
+ENABLED=1  # 模块总开关：1=启用旁路 / 0=关闭（恢复充电并退出进程）
 ENABLE_THRESHOLD=80  # 停止充电阈值(%)：电量升到此值开启旁路
 DISABLE_THRESHOLD=75  # 恢复充电阈值(%)：电量降到此值恢复充电，须低于停止阈值至少 5
 CHECK_INTERVAL=15  # 巡检间隔(秒)：插电时多久检查一次电量，5-600
@@ -309,6 +309,13 @@ while :; do
   # 模块被 KernelSU 禁用则退出
   if [ -f "$MODULE_DIR/disable" ]; then
     lgw "检测到 disable 标记，退出"
+    break
+  fi
+
+  # WebUI 关闭总开关或手动停止会写 .stop；看护/监听也认这个标记。
+  # 守护必须退出，否则关闭模块后仍会在后台轮询耗电。
+  if [ -f "$MODULE_DIR/.stop" ]; then
+    lg "检测到手动停止标记，退出"
     break
   fi
 
@@ -355,6 +362,16 @@ while :; do
   idle=$IDLE_INTERVAL
   [ "$CHECK_INTERVAL" -gt "$idle" ] 2>/dev/null && idle=$CHECK_INTERVAL
 
+  # ---------- 模块关闭 → 恢复充电并退出 ----------
+  # 必须放在定时/未插电长睡分支之前，否则关闭模块又赶上定时窗口外时会睡 1 小时。
+  # 退出码 4 = 模块被关闭（ENABLED=0），看护据此停止，不再拉起。
+  # 关闭状态下不保留任何后台轮询，真正零耗电；重新打开由 WebUI 拉起。
+  if [ "$ENABLED" != "1" ]; then
+    restore_charge
+    lg "模块已关闭（ENABLED=${ENABLED}），恢复充电并退出守护进程"
+    exit 4
+  fi
+
   # ---------- 定时窗口外 → 睡到下次定时开始（封顶 1 小时）----------
   # 窗口外不需要任何控制，直接长睡，到点再醒（省电）。改配置由 SIGUSR1 唤醒。
   if [ "$SCHEDULE_ENABLED" = "1" ] && ! in_schedule; then
@@ -371,19 +388,6 @@ while :; do
   fi
 
   cur=""; read -r cur 2>/dev/null < "$CONTROL_FILE"
-
-  # ---------- 模块关闭 → 恢复充电后睡长觉 ----------
-  if [ "$ENABLED" != "1" ]; then
-    restore_charge
-    if [ "$LAST_IDLE" != "disabled" ]; then
-      lg "模块已关闭，恢复充电并进入长睡"
-      LAST_IDLE="disabled"
-    fi
-    LAST_EN=""
-    LAST_DI=""
-    nap "$idle"
-    continue
-  fi
 
   # 先清空再 read：sysfs 若末行没有换行符，read 会赋值成功但返回非 0，
   # 用 `read ... || x=""` 会把刚读到的值清空（曾导致电量被当成读不到而整轮跳过）。

@@ -545,7 +545,7 @@
     if (!supported) {
       st = "机型不支持"; sub = "未找到夜间充电控制节点"; color = "var(--red)";
     } else if (!enabled) {
-      st = "模块已停用"; sub = "当前按系统默认方式充电"; color = "#8d95a3";
+      st = "模块已停用"; sub = "已关闭，后台进程已退出，充电由系统托管"; color = "#8d95a3";
     } else if (!effEnabled) {
       st = "定时暂停中"; sub = "当前不在定时窗口内，恢复正常充电"; color = "#8d95a3";
     } else if (bypass) {
@@ -610,8 +610,11 @@
 
     // 底栏
     el("nodePath").textContent = s.NODE || "";
-    el("daemonLine").textContent = alive ? ("守护进程运行中 · PID " + s.DAEMON_PID) : "守护进程未运行";
-    el("daemonCard").style.display = alive ? "none" : "block";
+    el("daemonLine").textContent = alive
+      ? ("守护进程运行中 · PID " + s.DAEMON_PID)
+      : (enabled ? "守护进程未运行" : "模块已关闭 · 进程已退出");
+    // 模块关闭时进程已全部退出，不再显示「启动守护进程」卡片
+    el("daemonCard").style.display = (!alive && enabled) ? "block" : "none";
 
     state = s;
   }
@@ -710,7 +713,7 @@
     var on = this.checked;
     withBusy(function(){
       return setKey("ENABLED", on ? "1" : "0").then(function(){
-        opMsg(on ? "已启用旁路供电" : "已停用，恢复充电", true);
+        opMsg(on ? "已启用旁路供电" : "已停用，后台进程已退出，充电由系统托管", true);
       });
     });
   });
