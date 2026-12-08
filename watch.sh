@@ -25,6 +25,7 @@ DATA_DIR=${DATA_DIR_OVERRIDE:-/data/adb/bypass_charger}
 case "$DATA_DIR" in ""|/) DATA_DIR=/data/adb/bypass_charger ;; esac
 LASTFILE="$DATA_DIR/.plugged"
 LOCK="$DATA_DIR/.watch.lock"
+LOG_FILE="$MODDIR/bypass.log"
 
 # 公共函数：daemon_pid（找守护进程 pid，pid 文件被误删时用单实例锁兜底）
 . "$MODDIR/common.sh"
@@ -47,10 +48,22 @@ trap 'rm -rf "$LOCK" 2>/dev/null' EXIT
 
 wake_daemon() {
   _p=$(daemon_pid) || return 0
-  # 杀掉 nap 里那个 sleep，wait 立刻返回
+  _proc=${PROC_ROOT:-/proc}
+  # 杀掉 nap 里那个 sleep，wait 立刻返回。
+  # toybox sleep 的 comm=sleep；部分机型的 BusyBox 子进程则保留父进程 argv，
+  # cmdline 仍是 auto_bypass.sh，但 comm=busybox、wchan=hrtimer_nanosleep。
+  # 因此同时认 comm 与内核睡眠点；只看 cmdline 会在这类机型上永远叫不醒。
+  # wchan 限定 *nanosleep*，不会误杀正在写节点/等 flock 的子 shell。
   for _c in $(pgrep -P "$_p" 2>/dev/null); do
-    case "$(tr '\0' ' ' 2>/dev/null < "/proc/$_c/cmdline")" in
-      *sleep*) kill "$_c" 2>/dev/null ;;
+    case "$_c" in ''|*[!0-9]*) continue ;; esac
+    _comm=""; read -r _comm 2>/dev/null < "$_proc/$_c/comm"
+    if [ "$_comm" = "sleep" ]; then
+      kill "$_c" 2>/dev/null
+      return 0
+    fi
+    _wchan=""; read -r _wchan 2>/dev/null < "$_proc/$_c/wchan"
+    case "$_wchan" in
+      *nanosleep*) kill "$_c" 2>/dev/null; return 0 ;;
     esac
   done
 }
@@ -75,6 +88,15 @@ while :; do
     last=""; read -r last 2>/dev/null < "$LASTFILE"
     [ "$pl" = "$last" ] && continue
     echo "$pl" > "$LASTFILE" 2>/dev/null
+    case "$pl" in
+      0) _event="拔出电源" ;;
+      1) _event="接入 AC 电源" ;;
+      2) _event="接入 USB 电源" ;;
+      4) _event="接入无线电源" ;;
+      *) _event="电源状态变化（plugged=$pl）" ;;
+    esac
+    # 即使重新裁决后节点无需变化，也给 WebUI 留一条明确的插拔记录。
+    echo "$(date '+%m-%d %H:%M:%S') [I] 监听器：检测到$_event，触发守护重新裁决" >> "$LOG_FILE" 2>/dev/null
     wake_daemon
   done
   # logcat 退出（重启 / buffer 重置）就重来

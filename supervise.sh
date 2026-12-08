@@ -93,6 +93,7 @@ FAST=0          # 连续「秒退」次数，用来做退避，避免看护把�
 NODE_FAIL=0     # 连续「找不到控制节点」次数，认定不支持前不轻易放弃
 NAP=0           # 本次重启前要等的秒数
 T0=0
+ADOPTED=""      # 已在监控的外部守护 PID，避免重复记录接管日志
 
 while :; do
   # 被禁用 / 手动停止 → 看护退出，不再拉起
@@ -145,6 +146,22 @@ while :; do
       fi
       [ "$FAST" -ge 3 ] && slog "守护进程 ${DUR} 秒内退出（rc=$RC），${NAP} 秒后重启"
     fi
+  fi
+
+  # 看护自身可能被重启而守护仍活着；锁里也可能已有一个真实守护。
+  # 此时直接转为监控，不能反复启动新实例——新实例会因单实例锁 rc=0 退出，
+  # 旧实现于是每分钟刷一次「2 秒内退出」，形成持续重启循环。
+  if [ -z "$DPID" ]; then
+    _existing=$(daemon_pid)
+    if [ -n "$_existing" ]; then
+      if [ "$ADOPTED" != "$_existing" ]; then
+        slog "发现已有守护进程 PID=$_existing，转为监控，不再重复拉起"
+        ADOPTED=$_existing
+      fi
+      sleep 5
+      continue
+    fi
+    ADOPTED=""
   fi
 
   [ "$NAP" -gt 0 ] && sleep "$NAP"

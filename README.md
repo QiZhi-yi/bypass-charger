@@ -310,11 +310,13 @@ current_now     -101000 µA → +33000 µA   # 由流入电池变为停止
 纯 shell 监听不了 sysfs 变化（没有 inotify），但插拔充电器是**必须立刻响应**的事件，
 否则「插上电要等一整个巡检周期才开始旁路」。做法：
 
-- `watch.sh` 订阅 `logcat -b events -b battery_status`，只在 `plugged` 字段变化时动作；
+- `watch.sh` 订阅 `logcat -b events -s battery_status:I`，只在 `plugged` 字段变化时动作，
+  并在 WebUI 日志中记录接入/拔出事件；
 - 唤醒方式不是发信号（mksh 在 `wait` 子进程时会屏蔽信号），而是**杀掉守护进程 `nap` 里的
   `sleep` 子进程**，`wait` 立刻返回，守护马上跑一轮裁决；
-- 只杀 cmdline 里含 `sleep` 的子进程 —— 守护写节点时也会 fork 子 shell，
-  误杀正在写 `soc_limit` 的子 shell 可能写一半，风险很大；
+- 同时按 `comm=sleep` 与 `/proc/<pid>/wchan` 的 `*nanosleep*` 状态识别休眠子进程。
+  部分机型的 BusyBox 子进程会保留父进程 argv，cmdline 仍是 `auto_bypass.sh`，只查命令行会漏杀；
+  内核睡眠点限定为 `nanosleep`，不会误杀正在写 `soc_limit` 或等待 flock 的子 shell；
 - `supervise.sh` 负责看护：每 5 秒巡检一次，守护或监听被 OOM 杀掉后 5 秒内自动拉起；
   长期正常运行后崩溃立即重启，连续「秒退」才逐步退避到 60 秒（不空转烧电）；
   守护返回退出码 3（找不到控制节点）连续 5 次才认定机型不支持并放弃重启。
@@ -351,8 +353,11 @@ current_now     -101000 µA → +33000 µA   # 由流入电池变为停止
 mkdir "$LOCK_DIR" 2>/dev/null || { 检查持有者是否存活，僵死则回收 }
 ```
 
-锁之外还有两道保险（都是真机上踩出来的）：
+锁之外还有三道保险（都是真机上踩出来的）：
 
+- **锁持有者 cmdline 校验 + 看护接管**：锁内 PID 存活不代表持有者仍是本模块，PID 可能已
+  被系统复用。现在只有完整 argv 确为 `auto_bypass.sh` 才认锁有效，其余按僵尸锁回收并记录原因；
+  看护若发现已有真实守护则直接监控它，不会因新实例被单实例锁拒绝而每分钟重复重启。
 - **升级后的旧实例清理**：模块升级会整个替换模块目录，连 `.lock` 一起没了，
   但旧守护进程还在跑（fd 指向已删除的旧文件），新实例拿到新锁后两者并存、互抢节点。
   所以拿到锁的实例会扫一遍 `pgrep -f`，把 cmdline 恰为 `sh <模块目录>/auto_bypass.sh`

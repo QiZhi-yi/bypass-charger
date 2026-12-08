@@ -112,23 +112,48 @@ fi
 LOCK_DIR="$MODULE_DIR/.lock"
 SELF=$$
 
+LOCK_NOTE=""
 acquire_lock() {
+  LOCK_NOTE=""
+  _proc=${PROC_ROOT:-/proc}
   mkdir "$LOCK_DIR" 2>/dev/null && return 0
-  # 锁已存在，检查持有者是否还活着
-  oldpid=$(cat "$LOCK_DIR/pid" 2>/dev/null)
-  if [ -n "$oldpid" ] && [ -d "/proc/$oldpid" ]; then
-    return 1        # 真有人在跑
+
+  # 锁已存在：只有 PID 存活且 argv 确为本模块守护，才认它是真实持有者。
+  # 旧实现只看 /proc/<pid>，PID 被无关进程复用后会永远误判「已有实例」，
+  # 看护则每分钟重拉一次，形成 rc=0 的静默重启循环（2026-12-08 手机实测）。
+  oldpid=""; read -r oldpid 2>/dev/null < "$LOCK_DIR/pid"
+  if pid_is_daemon "$oldpid"; then
+    LOCK_NOTE="已有守护进程 PID=$oldpid 持有单实例锁"
+    return 1
   fi
-  # 僵尸锁，回收
+
+  case "$oldpid" in
+    ''|*[!0-9]*) _why="PID 文件为空或异常" ;;
+    *)
+      if [ -d "$_proc/$oldpid" ]; then
+        _why="PID=$oldpid 被无关进程复用"
+      else
+        _why="PID=$oldpid 对应进程已退出"
+      fi
+      ;;
+  esac
+
+  # 僵尸锁，回收；并发实例若抢先创建新锁，本实例退出，由看护监控存活实例。
   rm -rf "$LOCK_DIR" 2>/dev/null
-  mkdir "$LOCK_DIR" 2>/dev/null && return 0
+  if mkdir "$LOCK_DIR" 2>/dev/null; then
+    LOCK_NOTE="回收残留单实例锁（$_why）"
+    return 0
+  fi
+  LOCK_NOTE="单实例锁被并发实例抢先取得"
   return 1
 }
 
 if ! acquire_lock; then
-  # 已有实例在跑，直接退出（不写 pid，避免覆盖）
+  # 已有实例在跑，直接退出（不写 pid，避免覆盖）；留下原因，杜绝静默秒退。
+  lgw "$LOCK_NOTE，本实例退出"
   exit 0
 fi
+[ -n "$LOCK_NOTE" ] && lgw "$LOCK_NOTE"
 
 echo "$SELF" > "$LOCK_DIR/pid" 2>/dev/null
 echo "$SELF" > "$PID_FILE" 2>/dev/null

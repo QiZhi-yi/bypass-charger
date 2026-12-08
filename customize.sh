@@ -189,15 +189,17 @@ if [ -f "$OLD_DIR/module.prop" ]; then
   _print "检测到旧版本，执行「升级后立即生效」"
 
   # 1. 杀旧进程树（common.sh 已在前面加载：daemon_pid / kill_tree / sweep_logcat）
-  _dp=$(daemon_pid)
-  [ -n "$_dp" ] && kill "$_dp" 2>/dev/null
+  # 必须先杀看护、再杀守护：若先杀守护，旧看护会在后续清理的几百毫秒内把它重新拉起，
+  # 随后新守护又把这位「刚出生的旧守护」清掉，造成一次无意义的双启动（12-08 实测）。
   for L in "$OLD_DIR/.supervise.lock" /data/adb/bypass_charger/.watch.lock; do
     if [ -f "$L/pid" ]; then
-      _p=$(cat "$L/pid" 2>/dev/null)
+      _p=""; read -r _p 2>/dev/null < "$L/pid"
       # 锁内 pid 可能残留并被系统复用：只杀 cmdline 匹配的进程树
       kill_tree_if "$_p" "*supervise.sh*" || kill_tree_if "$_p" "*watch.sh*"
     fi
   done
+  _dp=$(daemon_pid)
+  [ -n "$_dp" ] && kill "$_dp" 2>/dev/null
   sweep_logcat
   sleep 1
 
