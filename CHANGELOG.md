@@ -15,6 +15,7 @@
 - 安全：**查杀防误杀** —— `kill_tree` 拒绝非数字、pid≤2（init/kthreadd）与调用者自身；新增 `kill_tree_if()` 只杀 cmdline 匹配的进程树，`uninstall.sh` 与 `customize.sh` 升级段改用之：锁文件里的 pid 会残留并被系统复用，不认 cmdline 直接杀可能杀掉复用该 pid 的系统进程
 - 安全：**配置 source 注入防线** `conf_sane()` —— `config.sh` 权限 666，被写入 `ENABLED=$(...)`、`PATH=` 等内容时 source 即 root 命令执行；现在守护进程 source 前先校验（污染则忽略并警告、按默认值运行），WebUI `ensure_conf` 发现污染直接整份重置为默认配置
 - 安全：WebUI 前端 `setKey()` 增加与后端一致的键/值白名单 —— 参数是拼进 shell 命令字符串的，后端校验挡不住 shell 先按分号/空格分词（`1; reboot` 中 `reboot` 会以 root 执行），现在非法参数在前端即被拦截、不发起任何 exec
+- 修复：`conf_sane()` 不再误杀 CRLF / 尾随空格的正常配置（原写法要求「值后空白必须跟注释」，会把这类配置判污染并整份重置为默认）；现在值后允许空白与可选注释，用户手动编辑的配置格式差异不会丢设置，而 `;`、`$(...)` 等注入载荷依旧被拦截（真机 toybox 环境已验证）
 
 ## v10.3.7
 

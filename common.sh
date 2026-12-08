@@ -167,10 +167,14 @@ sweep_logcat() {
 #   ENABLED=1; reboot        —— 同行追加命令
 # 而守护进程每轮巡检都 source 它、WebUI status 也 source 它，等同 root 命令执行通道。
 # 规则：只允许 7 个已知键的「纯数字/时间值 + 可选行尾注释」、纯注释行、空行；
-# 出现任何其它行即判污染。CRLF 行也会判污染（值里不允许 \r），由 WebUI 重写为规范格式。
+# 出现任何其它行即判污染。
+# 值后允许「空白 + 可选注释」：兼容 CRLF 与尾随空格——\r/空格只是值的一部分，
+# 会被守护的数值兜底或 WebUI 的 read_key 清洗，不构成注入；
+# 而 ENABLED=1; reboot、ENABLED=1 $(...) 这类载荷依然被 $ 锚点拒绝。
+# （若写成「空白后必须跟 #」，CRLF/尾随空格会被误判污染，导致 WebUI 把正常配置整份重置。）
 # ============================================================
 conf_sane() {
   [ -f "$1" ] || return 1
   # grep -qEv：存在违规行时返回 0，整体取反 → 有违规行则 conf_sane 返回 1
-  ! grep -qEv '^((ENABLED|ENABLE_THRESHOLD|DISABLE_THRESHOLD|CHECK_INTERVAL|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END)=[0-9:]+([[:space:]]+#.*)?|[[:space:]]*|[[:space:]]*#.*)$' "$1" 2>/dev/null
+  ! grep -qEv '^((ENABLED|ENABLE_THRESHOLD|DISABLE_THRESHOLD|CHECK_INTERVAL|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END)=[0-9:]+[[:space:]]*(#.*)?|[[:space:]]*|[[:space:]]*#.*)$' "$1" 2>/dev/null
 }
