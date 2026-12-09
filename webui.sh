@@ -280,9 +280,38 @@ case "$1" in
     NODE=$(find_node)
     [ -z "$NODE" ] && SUP=0 || SUP=1
 
-    # 有 soc_limit 走精确模式（任意阈值），否则退回夜间充电模式（最低 80%）
+    # 有 soc_limit 且可写才走精确模式（任意阈值），否则退回夜间充电模式（最低 80%）
     MODE=compat
-    if [ -n "$NODE" ] && [ -e "${NODE%/*}/soc_limit" ]; then MODE=precise; fi
+    if [ -n "$NODE" ] && [ -e "${NODE%/*}/soc_limit" ] && node_writable "${NODE%/*}/soc_limit"; then MODE=precise; fi
+
+    # 与守护使用同一套配置兜底：手动改配置写坏/越界时，status 显示实际生效值，
+    # 避免 WebUI 显示值与守护行为不一致（守护每轮也用这些默认值/边界值纠正）。
+    [ -z "$ENABLED" ] && ENABLED=1
+    [ -z "$ENABLE_THRESHOLD" ] && ENABLE_THRESHOLD=80
+    [ -z "$DISABLE_THRESHOLD" ] && DISABLE_THRESHOLD=75
+    [ -z "$CHECK_INTERVAL" ] && CHECK_INTERVAL=15
+    [ -z "$SCHEDULE_ENABLED" ] && SCHEDULE_ENABLED=0
+    [ -z "$SCHEDULE_START" ] && SCHEDULE_START="23:00"
+    [ -z "$SCHEDULE_END" ] && SCHEDULE_END="07:00"
+    case "$ENABLED" in ''|*[!0-9]*) ENABLED=1 ;; esac
+    case "$ENABLE_THRESHOLD" in ''|*[!0-9]*) ENABLE_THRESHOLD=80 ;; esac
+    [ "$ENABLE_THRESHOLD" -lt 1 ] && ENABLE_THRESHOLD=1
+    [ "$ENABLE_THRESHOLD" -gt 100 ] && ENABLE_THRESHOLD=100
+    case "$DISABLE_THRESHOLD" in ''|*[!0-9]*) DISABLE_THRESHOLD=75 ;; esac
+    [ "$DISABLE_THRESHOLD" -lt 1 ] && DISABLE_THRESHOLD=1
+    [ "$DISABLE_THRESHOLD" -gt 100 ] && DISABLE_THRESHOLD=100
+    case "$CHECK_INTERVAL" in ''|*[!0-9]*) CHECK_INTERVAL=15 ;; esac
+    [ "$CHECK_INTERVAL" -lt 5 ] && CHECK_INTERVAL=5
+    [ "$CHECK_INTERVAL" -gt 600 ] && CHECK_INTERVAL=600
+    case "$SCHEDULE_ENABLED" in ''|*[!0-9]*) SCHEDULE_ENABLED=0 ;; esac
+    case "$SCHEDULE_START" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) SCHEDULE_START="23:00" ;; esac
+    case "$SCHEDULE_END" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) SCHEDULE_END="07:00" ;; esac
+    # 兼容模式厂商固定 80% 才停；恢复阈值必须低于停止阈值（与守护的纠错一致）
+    if [ "$MODE" = "compat" ] && [ "$ENABLE_THRESHOLD" -lt 80 ]; then ENABLE_THRESHOLD=80; fi
+    if [ "$DISABLE_THRESHOLD" -ge "$ENABLE_THRESHOLD" ]; then
+      DISABLE_THRESHOLD=$((ENABLE_THRESHOLD - 5))
+      [ "$DISABLE_THRESHOLD" -lt 1 ] && DISABLE_THRESHOLD=1
+    fi
 
     # 版本号从 module.prop 动态读取，避免前端硬编码漏更新
     VER=$(sed -n 's/^version=//p' "$MODULE_DIR/module.prop" 2>/dev/null)

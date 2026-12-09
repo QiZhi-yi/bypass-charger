@@ -39,15 +39,19 @@ rm -rf "$SLOCK" "$WLOCK" 2>/dev/null
 sweep_logcat
 
 # 1. 停止守护进程并确认真的退出，否则它会继续写节点、把下面的还原值覆盖回去
-PIDFILE="$MODDIR/daemon.pid"
-PID=$(cat "$PIDFILE" 2>/dev/null)
-if [ -n "$PID" ]; then
-  kill "$PID" 2>/dev/null
+#    用 daemon_pid()：daemon.pid 与 .lock/pid 双来源 + /proc cmdline 校验，
+#    既能在 daemon.pid 丢失时兜底，也能避免残留 PID 被系统复用后误杀无关进程。
+DPID=$(daemon_pid)
+if [ -n "$DPID" ]; then
+  kill "$DPID" 2>/dev/null
   i=0
-  while [ -d "/proc/$PID" ] && [ "$i" -lt 15 ]; do
+  while [ -d "/proc/$DPID" ] && [ "$i" -lt 15 ]; do
     sleep 0.2; i=$((i + 1))
   done
-  [ -d "/proc/$PID" ] && kill -9 "$PID" 2>/dev/null
+  # TERM 后仍存活（nap 中信号被延迟）→ 再次确认 cmdline 后整树强杀
+  if [ -d "/proc/$DPID" ] && pid_is_daemon "$DPID"; then
+    kill_tree "$DPID"
+  fi
   sleep 0.5
 fi
 

@@ -99,11 +99,15 @@ lg "控制节点: $CONTROL_FILE"
 # 所以有 soc_limit 的机型走它，没有的才退回 smart_night。
 SOC_LIMIT_FILE=""
 _d=${CONTROL_FILE%/*}
-[ -e "$_d/soc_limit" ] && SOC_LIMIT_FILE="$_d/soc_limit"
-if [ -n "$SOC_LIMIT_FILE" ]; then
+if [ -e "$_d/soc_limit" ] && node_writable "$_d/soc_limit"; then
+  SOC_LIMIT_FILE="$_d/soc_limit"
   lg "充电上限节点: $SOC_LIMIT_FILE（精确模式）"
 else
-  lgw "本机型无 soc_limit，退回夜间充电模式（阈值最低 80%）"
+  if [ -e "$_d/soc_limit" ]; then
+    lgw "soc_limit 存在但不可写，退回夜间充电模式（阈值最低 80%）"
+  else
+    lgw "本机型无 soc_limit，退回夜间充电模式（阈值最低 80%）"
+  fi
 fi
 
 # ---------- 单实例守卫：mkdir 原子锁 ----------
@@ -155,6 +159,10 @@ if ! acquire_lock; then
 fi
 [ -n "$LOCK_NOTE" ] && lgw "$LOCK_NOTE"
 
+# 尽早安装 USR1 trap：pid 文件一写，WebUI 就可能发唤醒信号；
+# 若 trap 还没装，USR1 的默认动作会直接终止新守护（清理旧实例耗时较长时尤其危险）。
+trap 'if [ -n "$SLEEP_PID" ]; then kill "$SLEEP_PID" 2>/dev/null; fi' USR1
+
 echo "$SELF" > "$LOCK_DIR/pid" 2>/dev/null
 echo "$SELF" > "$PID_FILE" 2>/dev/null
 chmod 644 "$PID_FILE" 2>/dev/null
@@ -167,10 +175,8 @@ kill_old_instances() {
   for _p in $(pgrep -f "bypass_charger/auto_bypass.sh" 2>/dev/null); do
     case "$_p" in ''|*[!0-9]*) continue ;; esac
     [ "$_p" = "$SELF" ] && continue
-    case "$(tr '\0' ' ' 2>/dev/null < "/proc/$_p/cmdline")" in
-      "sh $MODULE_DIR/auto_bypass.sh "*) ;;
-      *) continue ;;
-    esac
+    # 认 cmdline 的两种启动方式（sh / /system/bin/sh），避免漏清理绝对路径启动的旧守护
+    pid_is_daemon "$_p" || continue
     lgw "发现旧守护实例 PID=$_p，已清理"
     kill "$_p" 2>/dev/null
     _i=0
@@ -210,8 +216,8 @@ trap cleanup EXIT
 trap 'exit 0' INT TERM
 
 # 可被打断的等待：WebUI 改完配置会发 SIGUSR1，立刻醒来重新裁决，
-# 不用干等一整个巡检周期（间隔设成 120 秒时尤其重要）
-trap 'if [ -n "$SLEEP_PID" ]; then kill "$SLEEP_PID" 2>/dev/null; fi' USR1
+# 不用干等一整个巡检周期（间隔设成 120 秒时尤其重要）。
+# 注意：USR1 trap 已在写 pid 文件前安装，避免初始化期间收到信号被默认动作终止。
 
 nap() {
   sleep "${1:-$CHECK_INTERVAL}" &

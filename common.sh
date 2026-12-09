@@ -83,13 +83,14 @@ find_control_node() {
 node_writable() {
   [ -n "$1" ] && [ -e "$1" ] || return 1
   [ -w "$1" ] || return 1
-  _nw_m=$(stat -c '%a' "$1" 2>/dev/null)
-  # 权限位里一个写位都没有（如 444），写下去只会得到 EACCES
-  case "$_nw_m" in
-    ''|*[!0-9]*) ;;   # stat 异常时不在此拦截，交给上面的 access 判断
-    *) [ $((0$_nw_m & 0222)) -eq 0 ] && return 1 ;;
+  # 用权限字符串判断写位，不能对 %a 做算术前导 0：
+  # Android mksh（MIRBSD KSH R59）把 0222 当十进制 222，444/440 只读节点会被误判可写。
+  # %A 形如 -rw-r--r--，只要含 w 就至少有一个写位；stat 失败时交给 access 判断。
+  _nw_a=$(stat -c '%A' "$1" 2>/dev/null)
+  case "$_nw_a" in
+    ''|*w*) return 0 ;;
   esac
-  return 0
+  return 1
 }
 
 # PID 是否确实属于本模块守护进程。

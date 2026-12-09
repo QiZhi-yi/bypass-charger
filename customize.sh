@@ -199,8 +199,26 @@ if [ -f "$OLD_DIR/module.prop" ]; then
     fi
   done
   _dp=$(daemon_pid)
-  [ -n "$_dp" ] && kill "$_dp" 2>/dev/null
+  if [ -n "$_dp" ]; then
+    kill "$_dp" 2>/dev/null
+    _i=0
+    while [ -d "/proc/$_dp" ] && [ "$_i" -lt 15 ]; do
+      sleep 0.2; _i=$((_i + 1))
+    done
+    # 守护在 nap 中时 mksh 会延迟处理 TERM；3 秒后仍活着就整树强杀，
+    # 确保下面 cp -a 覆盖脚本前旧进程真的退出了（覆盖运行中的脚本会把它搞死）。
+    if [ -d "/proc/$_dp" ] && pid_is_daemon "$_dp"; then
+      kill_tree "$_dp"
+    fi
+  fi
   sweep_logcat
+  # 旧守护若是被 -9（nap 中 TERM 延迟），cleanup 不会执行，先兜底恢复充电节点；
+  # 模块关闭（ENABLED=0）时尤其重要，否则升级完可能一直停留在旁路值。
+  if [ -n "$NODE" ] && [ -e "$NODE" ] && node_path_ok "$NODE"; then
+    write_node "$NODE" 0
+    _soc_dir=$(dirname "$NODE")
+    [ -e "$_soc_dir/soc_limit" ] && write_node "$_soc_dir/soc_limit" 100
+  fi
   sleep 1
 
   # 2. 清运行标记与锁（.stop 会阻止看护拉起，必须清）

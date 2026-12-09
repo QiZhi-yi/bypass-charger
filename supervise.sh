@@ -58,6 +58,9 @@ kill_watch() {
 
 # 停守护：先 TERM 让它走 cleanup（恢复充电），超时才 -9
 kill_daemon() {
+  # 看护可能是重启后“接管”已有守护（此时 DPID 为空）；退出时必须用 daemon_pid()
+  # 把它找出来一起停掉，否则 disable/stop 后它仍会在后台控制节点。
+  [ -z "$DPID" ] && DPID=$(daemon_pid)
   [ -z "$DPID" ] && return 0
   kill "$DPID" 2>/dev/null
   _i=0
@@ -69,9 +72,26 @@ kill_daemon() {
   DPID=""
 }
 
+# 看护退出前兜底恢复充电节点：
+# 守护在 nap 中时 mksh 会延迟处理 TERM，3 秒后整树 -9 就来不及执行它的 cleanup；
+# 接管态或异常退出也可能留下 smart_night=1 / soc_limit<100。
+restore_nodes() {
+  _nd=""
+  if [ -f "$MODDIR/node.path" ]; then
+    _nd=""; read -r _nd 2>/dev/null < "$MODDIR/node.path"
+    { [ -n "$_nd" ] && [ -e "$_nd" ] && node_path_ok "$_nd"; } || _nd=""
+  fi
+  [ -z "$_nd" ] && _nd=$(find_control_node)
+  [ -n "$_nd" ] || return 0
+  write_node "$_nd" 0
+  _soc="${_nd%/*}/soc_limit"
+  [ -e "$_soc" ] && write_node "$_soc" 100
+}
+
 cleanup() {
   kill_daemon
   kill_watch
+  restore_nodes
   rm -rf "$LOCK" 2>/dev/null
 }
 
