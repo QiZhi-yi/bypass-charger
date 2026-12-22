@@ -1,469 +1,396 @@
 #!/system/bin/sh
 # ============================================================
-# KsuWebUI 后端 —— 自动旁路供电（版本号见 module.prop，不在此写死）
+# webui.sh —— KsuWebUI 高速单行协议后端（热路径近零 fork）
 #
-# 作者: 爱哭的小女孩龍（酷安）
-# 原版: 酷安@柳下惠77  v9.9（原版无 WebUI，本文件为新增）
-#
-# 所有读写逻辑集中在这里，前端只负责展示。
-# 用法:
-#   sh webui.sh status              输出单行状态（; 分隔的 KV）
-#   sh webui.sh set KEY VALUE       写配置并回读校验
-#   sh webui.sh log                 输出日志（换行转义为 \n）
-#   sh webui.sh start|stop          启停守护进程
-#
-# 注意: KernelSU 的 ksu.exec 同步接口只回传一行输出，
-#       所以这里所有命令都必须只输出单行。
+# 用法（所有命令严格输出单行）：
+#   sh webui.sh status
+#   sh webui.sh set KEY=VAL [KEY2=VAL2 ...]          （原子批量保存）
+#   sh webui.sh set_status KEY=VAL [KEY2=VAL2 ...]   （保存+回读状态单次往返）
+#   sh webui.sh override auto|bypass|full            （临时覆盖）
+#   sh webui.sh override_status auto|bypass|full     （临时覆盖+状态单次往返）
+#   sh webui.sh wake | start | stop | log | clear_log
 # ============================================================
 
-MODULE_DIR="/data/adb/modules/bypass_charger"
-# 充电控制节点写操作的串行化锁（与守护进程共用，杜绝并发写死锁）
-. "$MODULE_DIR/common.sh"
-# 配置放在模块目录外，更新模块时不会被清空
-CONF_FILE="/data/adb/bypass_charger/config.sh"
-PID_FILE="$MODULE_DIR/daemon.pid"
-LOG_FILE="$MODULE_DIR/bypass.log"
-CAP_FILE="/sys/class/power_supply/battery/capacity"
-STAT_FILE="/sys/class/power_supply/battery/status"
-CUR_FILE="/sys/class/power_supply/battery/current_now"
-TEMP_FILE="/sys/class/power_supply/battery/temp"
+MODDIR=${0%/*}
+case "$MODDIR" in
+  ""|/) MODDIR=/data/adb/modules/bypass_charger ;;
+  *) [ -d "$MODDIR" ] || MODDIR=/data/adb/modules/bypass_charger ;;
+esac
+MODULE_DIR="$MODDIR"
+. "$MODDIR/lib/common.sh"
 
-NODE_CACHE="$MODULE_DIR/node.path"
+ensure_dirs
 
-find_node() {
-  # 1. 缓存路径仍有效就直接用
-  if [ -f "$NODE_CACHE" ]; then
-    _c=""; read -r _c 2>/dev/null < "$NODE_CACHE"
-    # 缓存文件可能被污染：只采纳白名单内的节点路径，否则重新探测
-    if [ -n "$_c" ] && [ -e "$_c" ] && node_path_ok "$_c"; then
-      echo "$_c"; return 0
-    fi
-  fi
-
-  # 2. 公共探测（common.sh，与守护进程、安装脚本共用同一份逻辑），命中后写缓存
-  _f=$(find_control_node)
-  if [ -n "$_f" ]; then
-    echo "$_f" > "$NODE_CACHE" 2>/dev/null
-    chmod 644 "$NODE_CACHE" 2>/dev/null
-    echo "$_f"; return 0
-  fi
-
-  return 1
-}
-
-# ------------------------------------------------------------
-# 配置：所有项统一放在 $CONF_FILE，每行行尾注释标明功能。
-# 顺序固定，便于用户直接编辑；缺失项自动补默认值。
-# ------------------------------------------------------------
-CONF_KEYS="ENABLED ENABLE_THRESHOLD DISABLE_THRESHOLD CHECK_INTERVAL SCHEDULE_ENABLED SCHEDULE_START SCHEDULE_END"
-
-conf_default() {
-  case "$1" in
-    ENABLED)            echo 1 ;;
-    ENABLE_THRESHOLD)   echo 80 ;;
-    DISABLE_THRESHOLD)  echo 75 ;;
-    CHECK_INTERVAL)     echo 15 ;;
-    SCHEDULE_ENABLED)   echo 0 ;;
-    SCHEDULE_START)     echo "23:00" ;;
-    SCHEDULE_END)       echo "07:00" ;;
-  esac
-}
-
-conf_comment() {
-  case "$1" in
-    ENABLED)            echo "模块总开关：1=启用旁路 / 0=关闭（恢复充电并退出进程）" ;;
-    ENABLE_THRESHOLD)   echo "停止充电阈值(%)：电量升到此值开启旁路" ;;
-    DISABLE_THRESHOLD)  echo "恢复充电阈值(%)：电量降到此值恢复充电，须低于停止阈值至少 5" ;;
-    CHECK_INTERVAL)     echo "巡检间隔(秒)：插电时多久检查一次电量，5-600" ;;
-    SCHEDULE_ENABLED)   echo "定时旁路开关：1=仅在下面时段启用 / 0=全天启用" ;;
-    SCHEDULE_START)     echo "定时开始时间(HH:MM)" ;;
-    SCHEDULE_END)       echo "定时结束时间(HH:MM)，跨午夜时填小于开始时间的值" ;;
-  esac
-}
-
-# 取配置值：必须剥掉行尾注释，否则回读校验会带上注释导致误判写入失败
-read_key() {
-  grep "^$1=" "$CONF_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | cut -d'#' -f1 | tr -d ' \t\r'
-}
-
-# 按固定顺序重写整份配置：$1/$2 为本次要写入的键与值（可省略＝仅规范化）
-render_conf() {
-  _out=""
-  for _key in $CONF_KEYS; do
-    _val=$(read_key "$_key")
-    [ -z "$_val" ] && _val=$(conf_default "$_key")
-    [ -n "$1" ] && [ "$_key" = "$1" ] && _val="$2"
-    _out="$_out$_key=$_val  # $(conf_comment "$_key")
-"
-  done
-  printf '%s' "$_out" > "$CONF_FILE" 2>/dev/null
-  chmod 666 "$CONF_FILE" 2>/dev/null
-}
-
-ensure_conf() {
-  # 配置被污染（非白名单键/值，可能带 $(...) 注入）时整份重置：
-  # 清空后走下面的规范化重写（read_key 读不到值 → 全部用默认），
-  # 宁可丢一次设置，也绝不让 status 里的 source 执行注入命令。
-  if [ -f "$CONF_FILE" ] && ! conf_sane "$CONF_FILE"; then
-    : > "$CONF_FILE" 2>/dev/null
-  fi
-  if [ ! -f "$CONF_FILE" ]; then
-    mkdir -p "/data/adb/bypass_charger" 2>/dev/null
-    # 迁移旧版：旧配置在模块目录内（先把值读出来，再按新格式重写）
-    _OLD_CONF="$MODULE_DIR/config.sh"
-    [ -f "$_OLD_CONF" ] && cp "$_OLD_CONF" "$CONF_FILE" 2>/dev/null
-  fi
-  # 规范化：补齐缺失项、把行上方注释改成行尾注释。
-  # 用一次 grep -c 判断 7 个键是否齐全（避免 7 次 read_key 的进程开销），
-  # 再用一次 grep -q 判断是否已是行尾注释格式。不合规才重写一次，之后每次 status 都是纯读。
-  _need=0
-  _n=$(grep -cE '^(ENABLED|ENABLE_THRESHOLD|DISABLE_THRESHOLD|CHECK_INTERVAL|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END)=' "$CONF_FILE" 2>/dev/null)
-  [ "${_n:-0}" -lt 7 ] && _need=1
-  grep -q '  # ' "$CONF_FILE" 2>/dev/null || _need=1
-  [ "$_need" = "1" ] && render_conf
-}
-
-# 原地重写配置：不用 sed -i（目录不可写会失败），直接整份重写，
-# 同时保证顺序、注释、缺失项都正确。
-write_conf() {
-  render_conf "$1" "$2"
-}
-
-set_key() {
-  k="$1"; v="$2"
-  [ -z "$k" ] && { echo "ERR=no_key"; return 1; }
-  # 仅允许已知键
-  case "$k" in
-    ENABLED|ENABLE_THRESHOLD|DISABLE_THRESHOLD|CHECK_INTERVAL|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END) ;;
-    *) echo "ERR=unknown_key"; return 1 ;;
-  esac
-  # 时间类型（HH:MM）与数值类型分别校验
-  case "$k" in
-    SCHEDULE_START|SCHEDULE_END)
-      case "$v" in
-        [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;;
-        *) echo "ERR=bad_time"; return 1 ;;
-      esac
-      ;;
-    *)
-      case "$v" in
-        ''|*[!0-9]*) echo "ERR=bad_value"; return 1 ;;
-      esac
-      ;;
-  esac
-  case "$k" in
-    ENABLED|SCHEDULE_ENABLED) [ "$v" -gt 1 ] && { echo "ERR=bad_value"; return 1; } ;;
-    ENABLE_THRESHOLD)
-      [ "$v" -lt 1 ] || [ "$v" -gt 100 ] && { echo "ERR=out_of_range"; return 1; }
-      ;;
-    DISABLE_THRESHOLD)
-      [ "$v" -lt 1 ] || [ "$v" -gt 100 ] && { echo "ERR=out_of_range"; return 1; }
-      # 关系校验：恢复阈值必须低于停止阈值、且至少相差 5%，否则拒绝（防绕过前端直接调后端）
-      _et=$(read_key ENABLE_THRESHOLD)
-      [ -z "$_et" ] && _et=80
-      case "$_et" in ''|*[!0-9]*) _et=80 ;; esac
-      [ "$v" -ge "$_et" ] && { echo "ERR=threshold_order"; return 1; }
-      [ $((_et - v)) -lt 5 ] && { echo "ERR=threshold_gap"; return 1; }
-      ;;
-    CHECK_INTERVAL) { [ "$v" -lt 5 ] || [ "$v" -gt 600 ]; } && { echo "ERR=out_of_range"; return 1; } ;;
-  esac
-
-  ensure_conf
-  write_conf "$k" "$v"
-
-  # 回读校验：写不进去就放开权限再试一次
-  if [ "$(read_key "$k")" != "$v" ]; then
-    chmod 666 "$CONF_FILE" 2>/dev/null
-    write_conf "$k" "$v"
-  fi
-
-  if [ "$(read_key "$k")" = "$v" ]; then
-    echo "OK=$k=$v"
+# 零 fork 获取 UID（mksh 内建 USER_ID，bash 内建 UID）
+_get_uid() {
+  if [ -n "${USER_ID:-}" ]; then
+    MYUID="$USER_ID"
+  elif [ -n "${UID:-}" ]; then
+    MYUID="$UID"
   else
-    # 把失败原因一并返回，前端会显示出来
-    echo "ERR=write_failed:$k uid=$(id -u 2>/dev/null)"
+    MYUID=$(id -u 2>/dev/null)
   fi
 }
 
-# 看护是否存活（认 /proc/<pid>/cmdline，防 pid 复用误判）
-supervisor_alive() {
-  [ -f "$MODULE_DIR/.supervise.lock/pid" ] || return 1
-  _sp=""; read -r _sp 2>/dev/null < "$MODULE_DIR/.supervise.lock/pid"
-  [ -n "$_sp" ] || return 1
-  [ -r "/proc/$_sp/cmdline" ] || return 1
-  case "$(tr '\0' ' ' 2>/dev/null < "/proc/$_sp/cmdline")" in
-    *supervise.sh*) return 0 ;;
-  esac
-  return 1
+# 零 fork 读取 module.prop 的 version 字段
+_read_version() {
+  VER="?"
+  [ -r "$MODULE_DIR/module.prop" ] || return 0
+  while IFS= read -r _vl || [ -n "$_vl" ]; do
+    case "$_vl" in
+      version=*)
+        VER="${_vl#version=}"
+        VER="${VER%$_CR}"
+        VER="${VER#v}"
+        break
+        ;;
+    esac
+  done < "$MODULE_DIR/module.prop"
 }
 
-# 递归杀树 / 清扫孤儿 logcat 定义在 common.sh（与看护、卸载共用）
+_NOW_HHMM=""
+webui_audit() {
+  _ts=$(date '+%m-%d %H:%M:%S' 2>/dev/null)
+  _t="${_ts#* }"
+  _NOW_HHMM="${_t%:*}"
+  _get_uid
+  printf '%s %s uid=%s\n' "$_ts" "$*" "$MYUID" >> "$WEBUI_LOG_FILE" 2>/dev/null
+}
 
-# 停掉插拔监听器（按锁文件 pid，校验 cmdline 防 pid 复用）
-kill_watch() {
-  _wl="/data/adb/bypass_charger/.watch.lock"
-  _wp=""; [ -f "$_wl/pid" ] && { _wp=""; read -r _wp 2>/dev/null < "$_wl/pid"; }
-  case "$_wp" in
-    ''|*[!0-9]*) ;;
-    *)
-      case "$(tr '\0' ' ' 2>/dev/null < "/proc/$_wp/cmdline")" in
-        *watch.sh*) kill_tree "$_wp" ;;
+# 构造单行状态 KV（零冗余 fork，供 status / set_status / override_status 复用）
+# $1=可选前缀（如 "OK=...;"）
+emit_status() {
+  _prefix="${1:-}"
+  _get_uid
+  ensure_config
+  detect_hw_fast
+  load_config "$CONF_FILE" "$HW_MODE"
+
+  if [ -f "$MODULE_DIR/disable" ]; then
+    KDIS=1
+    daemon_pid_fast && send_event "EVT:STOP" 2>/dev/null
+  else
+    KDIS=0
+  fi
+
+  _read_version
+  read_battery
+
+  NODE_VAL=-1
+  [ -n "$HW_NODE" ] && [ -e "$HW_NODE" ] && read_fast "$HW_NODE" && NODE_VAL="$RVAL"
+  SOC_VAL=100
+  [ -n "$HW_SOC" ] && [ -e "$HW_SOC" ] && read_fast "$HW_SOC" && is_uint "$RVAL" && SOC_VAL="$RVAL"
+
+  _pnode="$HW_SOC"
+  case "$HW_CTRL_TYPE" in
+    smart_chg|smart_chg_nav) _pnode="$HW_SC" ;;
+  esac
+  compute_bypass_fast "$HW_CTRL_TYPE" "$HW_NODE" "$_pnode" "$HW_MCA_CE"
+
+  if daemon_pid_fast; then
+    ALIVE=1
+    PID="$DPID_VAL"
+    # 零 fork 自愈兜底：若守护意外落入冻结器（do_freezer_trap），当场迁出并唤醒
+    if [ "$PROC_ROOT" = "/proc" ] && read_fast "/proc/$PID/wchan"; then
+      case "$RVAL" in
+        *freezer*|*refrigerator*)
+          escape_cgroup "$PID"
+          supervisor_pid_fast && escape_cgroup "$SPID_VAL"
+          read_fast "$FEEDER_PID_FILE" && escape_cgroup "$RVAL"
+          read_fast "$LOGCAT_PID_FILE" && escape_cgroup "$RVAL"
+          send_event "EVT:WAKE" 2>/dev/null
+          ;;
       esac
+    fi
+  else
+    ALIVE=0
+    PID="none"
+  fi
+
+  if [ "$ALIVE" = "1" ] && read_fast "$ENGINE_FILE"; then
+    ENGINE="$RVAL"
+  else
+    ENGINE="stopped"
+  fi
+
+  THERM_ACTIVE=0
+  if [ "$ALIVE" = "1" ] && read_fast "$THERMAL_FILE" && [ "$RVAL" = "1" ]; then
+    THERM_ACTIVE=1
+  fi
+
+  read_override_fast
+  OV_MODE="auto"
+  OV_CAP=0
+  case "$OV_VAL" in
+    full)     OV_MODE="full" ;;
+    bypass:*) OV_MODE="bypass"; OV_CAP="${OV_VAL#bypass:}" ;;
+  esac
+
+  SCHED_ACTIVE=0
+  if [ "$SCHEDULE_ENABLED" = "1" ] && in_schedule "$SCHEDULE_START" "$SCHEDULE_END" "$_NOW_HHMM"; then
+    SCHED_ACTIVE=1
+  fi
+
+  EFF_ENABLED="$ENABLED"
+  if [ "$SCHEDULE_ENABLED" = "1" ] && [ "$SCHED_ACTIVE" = "0" ]; then
+    EFF_ENABLED=0
+  fi
+
+  printf '%sSUPPORTED=%s;NODE=%s;NODE_VAL=%s;SOC_LIMIT=%s;CAP=%s;CHARGE_STATUS=%s;CURRENT=%s;VOLTAGE=%s;TEMP=%s;POWERED=%s;PLUG_TYPE=%s;ENABLED=%s;EFF_ENABLED=%s;ENABLE_THRESHOLD=%s;DISABLE_THRESHOLD=%s;SCHEDULE_ENABLED=%s;SCHEDULE_START=%s;SCHEDULE_END=%s;SCHEDULE_ACTIVE=%s;TEMP_PROTECT=%s;TEMP_HIGH=%s;TEMP_LOW=%s;THERMAL_PAUSED=%s;OVERRIDE=%s;OVERRIDE_CAP=%s;KSU_DISABLED=%s;DAEMON_PID=%s;DAEMON_ALIVE=%s;ENGINE_MODE=%s;MODE=%s;CTRL_TYPE=%s;BYPASS=%s;VERSION=%s;UID=%s\n' \
+    "$_prefix" "$HW_SUP" "${HW_ACTIVE:-${HW_NODE:-none}}" "$NODE_VAL" "$SOC_VAL" "${BAT_CAP:-0}" "$BAT_STATUS" \
+    "$BAT_CUR_UA" "$BAT_VOLT_UV" "${BAT_TEMP_DC:-0}" "$BAT_POWERED" "$BAT_PLUG_TYPE" \
+    "$ENABLED" "$EFF_ENABLED" "$EFF_ENABLE_THRESHOLD" "$EFF_DISABLE_THRESHOLD" \
+    "$SCHEDULE_ENABLED" "$SCHEDULE_START" "$SCHEDULE_END" "$SCHED_ACTIVE" \
+    "$TEMP_PROTECT" "$TEMP_HIGH" "$TEMP_LOW" "$THERM_ACTIVE" \
+    "$OV_MODE" "$OV_CAP" "$KDIS" "$PID" "$ALIVE" "$ENGINE" "$HW_MODE" "$HW_CTRL_TYPE" "$BYPASS_VAL" "$VER" "$MYUID"
+}
+
+# $1=with_status(0|1) 其余为键值参数
+cmd_set() {
+  _with_st="$1"; shift
+  ensure_config
+  detect_hw_fast
+  load_config "$CONF_FILE" "$HW_MODE"
+
+  _old_enabled="$ENABLED"
+  _touched_en=0
+  _touched_di=0
+  _touched_sched=0
+  _touched_temp=0
+  _summary=""
+
+  if [ $# -eq 2 ]; then
+    case "$1" in
+      *=*) ;;
+      *) set -- "$1=$2" ;;
+    esac
+  fi
+  [ $# -ge 1 ] || { echo "ERR=no_args"; return 1; }
+
+  for _pair in "$@"; do
+    case "$_pair" in
+      *=*) ;;
+      *) echo "ERR=bad_pair"; return 1 ;;
+    esac
+    _k="${_pair%%=*}"
+    _v="${_pair#*=}"
+
+    case "$_k" in
+      ENABLED|SCHEDULE_ENABLED|TEMP_PROTECT)
+        case "$_v" in
+          0|1) ;;
+          *) echo "ERR=bad_value"; return 1 ;;
+        esac
+        ;;
+      ENABLE_THRESHOLD)
+        is_uint "$_v" || { echo "ERR=bad_value"; return 1; }
+        [ "$_v" -ge 1 ] && [ "$_v" -le 100 ] || { echo "ERR=out_of_range"; return 1; }
+        if [ "$HW_SUP" = "1" ] && [ "$HW_MODE" = "compat" ] && [ "$_v" -lt 80 ]; then
+          echo "ERR=compat_floor_80"; return 1
+        fi
+        _touched_en=1
+        ;;
+      DISABLE_THRESHOLD)
+        is_uint "$_v" || { echo "ERR=bad_value"; return 1; }
+        [ "$_v" -ge 1 ] && [ "$_v" -le 95 ] || { echo "ERR=out_of_range"; return 1; }
+        _touched_di=1
+        ;;
+      SCHEDULE_START|SCHEDULE_END)
+        valid_hhmm "$_v" || { echo "ERR=bad_time"; return 1; }
+        _touched_sched=1
+        ;;
+      TEMP_HIGH)
+        is_uint "$_v" || { echo "ERR=bad_value"; return 1; }
+        [ "$_v" -ge 35 ] && [ "$_v" -le 55 ] || { echo "ERR=temp_range"; return 1; }
+        _touched_temp=1
+        ;;
+      TEMP_LOW)
+        is_uint "$_v" || { echo "ERR=bad_value"; return 1; }
+        [ "$_v" -ge 30 ] && [ "$_v" -le 53 ] || { echo "ERR=temp_range"; return 1; }
+        _touched_temp=1
+        ;;
+      *)
+        echo "ERR=unknown_key"; return 1
+        ;;
+    esac
+
+    case "$_k" in
+      ENABLED)           ENABLED="$_v" ;;
+      ENABLE_THRESHOLD)  ENABLE_THRESHOLD="$_v" ;;
+      DISABLE_THRESHOLD) DISABLE_THRESHOLD="$_v" ;;
+      SCHEDULE_ENABLED)  SCHEDULE_ENABLED="$_v" ;;
+      SCHEDULE_START)    SCHEDULE_START="$_v" ;;
+      SCHEDULE_END)      SCHEDULE_END="$_v" ;;
+      TEMP_PROTECT)      TEMP_PROTECT="$_v" ;;
+      TEMP_HIGH)         TEMP_HIGH="$_v" ;;
+      TEMP_LOW)          TEMP_LOW="$_v" ;;
+    esac
+    _summary="${_summary:+$_summary,}$_k=$_v"
+  done
+
+  if [ "$_touched_en" = "1" ] || [ "$_touched_di" = "1" ]; then
+    [ "$DISABLE_THRESHOLD" -ge "$ENABLE_THRESHOLD" ] && { echo "ERR=threshold_order"; return 1; }
+    [ $((ENABLE_THRESHOLD - DISABLE_THRESHOLD)) -lt 5 ] && { echo "ERR=threshold_gap"; return 1; }
+  fi
+  if [ "$_touched_sched" = "1" ] || [ "$SCHEDULE_ENABLED" = "1" ]; then
+    [ "$SCHEDULE_START" = "$SCHEDULE_END" ] && { echo "ERR=schedule_same"; return 1; }
+  fi
+  if [ "$_touched_temp" = "1" ]; then
+    [ "$TEMP_LOW" -ge "$TEMP_HIGH" ] && { echo "ERR=temp_order"; return 1; }
+    [ $((TEMP_HIGH - TEMP_LOW)) -lt 2 ] && { echo "ERR=temp_gap"; return 1; }
+  fi
+
+  if ! save_config "$CONF_FILE"; then
+    webui_audit "set $_summary result=ERR=write_failed"
+    echo "ERR=write_failed"
+    return 1
+  fi
+
+  # 全量零 fork 回读校验
+  _w_en="$ENABLED"; _w_et="$ENABLE_THRESHOLD"; _w_dt="$DISABLE_THRESHOLD"
+  _w_se="$SCHEDULE_ENABLED"; _w_ss="$SCHEDULE_START"; _w_sEnd="$SCHEDULE_END"
+  _w_tp="$TEMP_PROTECT"; _w_th="$TEMP_HIGH"; _w_tl="$TEMP_LOW"
+  load_config "$CONF_FILE" "$HW_MODE"
+  if [ "$ENABLED" != "$_w_en" ] || [ "$RAW_ENABLE_THRESHOLD" != "$_w_et" ] || [ "$DISABLE_THRESHOLD" != "$_w_dt" ] || \
+     [ "$SCHEDULE_ENABLED" != "$_w_se" ] || [ "$SCHEDULE_START" != "$_w_ss" ] || [ "$SCHEDULE_END" != "$_w_sEnd" ] || \
+     [ "$TEMP_PROTECT" != "$_w_tp" ] || [ "$TEMP_HIGH" != "$_w_th" ] || [ "$TEMP_LOW" != "$_w_tl" ]; then
+    webui_audit "set $_summary result=ERR=verify_failed"
+    echo "ERR=verify_failed"
+    return 1
+  fi
+
+  webui_audit "set $_summary result=OK"
+
+  if [ "$ENABLED" = "0" ] && [ "$_old_enabled" != "0" ]; then
+    stop_all_services
+    log_i "WebUI：已关闭旁路供电，恢复充电并退出全部后台进程"
+  elif [ "$ENABLED" = "1" ] && [ "$_old_enabled" != "1" ]; then
+    start_all_services
+    log_i "WebUI：已开启旁路供电，拉起事件驱动守护"
+  elif [ "$ENABLED" = "1" ]; then
+    send_event "EVT:RELOAD" 2>/dev/null
+  fi
+
+  if [ "$_with_st" = "1" ]; then
+    emit_status "OK=$_summary;"
+  else
+    echo "OK=$_summary"
+  fi
+}
+
+# $1=with_status(0|1) $2=auto|bypass|full
+cmd_override() {
+  _with_st="$1"; _act="$2"
+  ensure_config
+  detect_hw_fast
+  load_config "$CONF_FILE" "$HW_MODE"
+
+  case "$_act" in
+    auto)
+      clear_override
+      send_event "EVT:RELOAD" 2>/dev/null
+      webui_audit "override=auto"
+      log_i "WebUI：已恢复自动旁路规则"
+      _res="OK=override=auto"
+      ;;
+    full)
+      [ "$ENABLED" = "1" ] || { echo "ERR=disabled"; return 1; }
+      read_battery
+      [ "$BAT_POWERED" = "1" ] || { echo "ERR=not_plugged"; return 1; }
+      set_override "full"
+      send_event "EVT:RELOAD" 2>/dev/null
+      webui_audit "override=full cap=$BAT_CAP"
+      _res="OK=override=full"
+      ;;
+    bypass)
+      [ "$ENABLED" = "1" ] || { echo "ERR=disabled"; return 1; }
+      read_battery
+      [ "$BAT_POWERED" = "1" ] || { echo "ERR=not_plugged"; return 1; }
+      is_uint "$BAT_CAP" || { echo "ERR=no_cap"; return 1; }
+      [ "$BAT_CAP" -le 15 ] && { echo "ERR=low_battery"; return 1; }
+      if [ "$HW_MODE" = "compat" ] && [ "$BAT_CAP" -lt 80 ]; then
+        echo "ERR=compat_floor_80"; return 1
+      fi
+      set_override "bypass:$BAT_CAP"
+      send_event "EVT:RELOAD" 2>/dev/null
+      webui_audit "override=bypass:$BAT_CAP"
+      _res="OK=override=bypass:$BAT_CAP"
+      ;;
+    *)
+      echo "ERR=bad_override"; return 1
       ;;
   esac
-  rm -rf "$_wl" 2>/dev/null
-  sweep_logcat
-}
 
-# ============================================================
-# 模块关闭 / 启用：关闭 = 恢复充电 + 退出全部后台进程
-#
-# 以前关闭总开关只是把 ENABLED 写成 0，守护进程仍每 60 秒醒一次，
-# 看护、监听与 logcat 也一直常驻，关闭模块后仍然耗电。
-# 现在关闭总开关直接停掉「看护 → 守护 → 监听」整条链路，并恢复充电；
-# 重新打开时再重新拉起，做到「不启用就不耗电」。
-# ============================================================
-stop_all() {
-  # 先写停止标记：看护/监听/守护看到后都不会再被拉起
-  : > "$MODULE_DIR/.stop" 2>/dev/null
-
-  # 先停看护（它会拉起守护与监听），再停守护，避免杀守护的间隙又被拉起
-  if supervisor_alive; then
-    _sp=""; read -r _sp 2>/dev/null < "$MODULE_DIR/.supervise.lock/pid"
-    [ -n "$_sp" ] && kill_tree "$_sp"
-    rm -rf "$MODULE_DIR/.supervise.lock" 2>/dev/null
+  if [ "$_with_st" = "1" ]; then
+    emit_status "${_res};"
+  else
+    echo "$_res"
   fi
-
-  # 停守护：TERM 让它走 cleanup；长睡时 3 秒内不醒就整树 -9
-  PID=$(daemon_pid)
-  if [ -n "$PID" ]; then
-    kill "$PID" 2>/dev/null
-    i=0
-    while [ -d "/proc/$PID" ] && [ "$i" -lt 15 ]; do
-      sleep 0.2; i=$((i + 1))
-    done
-    [ -d "/proc/$PID" ] && kill_tree "$PID" 2>/dev/null
-    sleep 0.5
-  fi
-
-  # 停监听（含 logcat 子进程）
-  kill_watch
-
-  # 兜底恢复充电（守护被 -9 时 cleanup 不会执行）
-  NODE=$(find_node)
-  if [ -n "$NODE" ]; then
-    write_node "$NODE" 0
-    _sd=${NODE%/*}
-    [ -e "$_sd/soc_limit" ] && write_node "$_sd/soc_limit" 100
-  fi
-}
-
-start_all() {
-  rm -f "$MODULE_DIR/.stop" 2>/dev/null
-  if ! supervisor_alive; then
-    ( sh "$MODULE_DIR/supervise.sh" >/dev/null 2>&1 & )
-    sleep 2
-  fi
-  # 已在长睡的真实守护立刻醒来重新裁决
-  _dp=$(daemon_pid)
-  [ -n "$_dp" ] && kill -USR1 "$_dp" 2>/dev/null
-  return 0
 }
 
 case "$1" in
   status)
-    MYUID=$(id -u 2>/dev/null)
-
-    ensure_conf
-    . "$CONF_FILE" 2>/dev/null
-
-    NODE=$(find_node)
-    [ -z "$NODE" ] && SUP=0 || SUP=1
-
-    # 有 soc_limit 且可写才走精确模式（任意阈值），否则退回夜间充电模式（最低 80%）
-    MODE=compat
-    if [ -n "$NODE" ] && [ -e "${NODE%/*}/soc_limit" ] && node_writable "${NODE%/*}/soc_limit"; then MODE=precise; fi
-
-    # 与守护使用同一套配置兜底：手动改配置写坏/越界时，status 显示实际生效值，
-    # 避免 WebUI 显示值与守护行为不一致（守护每轮也用这些默认值/边界值纠正）。
-    [ -z "$ENABLED" ] && ENABLED=1
-    [ -z "$ENABLE_THRESHOLD" ] && ENABLE_THRESHOLD=80
-    [ -z "$DISABLE_THRESHOLD" ] && DISABLE_THRESHOLD=75
-    [ -z "$CHECK_INTERVAL" ] && CHECK_INTERVAL=15
-    [ -z "$SCHEDULE_ENABLED" ] && SCHEDULE_ENABLED=0
-    [ -z "$SCHEDULE_START" ] && SCHEDULE_START="23:00"
-    [ -z "$SCHEDULE_END" ] && SCHEDULE_END="07:00"
-    case "$ENABLED" in ''|*[!0-9]*) ENABLED=1 ;; esac
-    case "$ENABLE_THRESHOLD" in ''|*[!0-9]*) ENABLE_THRESHOLD=80 ;; esac
-    [ "$ENABLE_THRESHOLD" -lt 1 ] && ENABLE_THRESHOLD=1
-    [ "$ENABLE_THRESHOLD" -gt 100 ] && ENABLE_THRESHOLD=100
-    case "$DISABLE_THRESHOLD" in ''|*[!0-9]*) DISABLE_THRESHOLD=75 ;; esac
-    [ "$DISABLE_THRESHOLD" -lt 1 ] && DISABLE_THRESHOLD=1
-    [ "$DISABLE_THRESHOLD" -gt 100 ] && DISABLE_THRESHOLD=100
-    case "$CHECK_INTERVAL" in ''|*[!0-9]*) CHECK_INTERVAL=15 ;; esac
-    [ "$CHECK_INTERVAL" -lt 5 ] && CHECK_INTERVAL=5
-    [ "$CHECK_INTERVAL" -gt 600 ] && CHECK_INTERVAL=600
-    case "$SCHEDULE_ENABLED" in ''|*[!0-9]*) SCHEDULE_ENABLED=0 ;; esac
-    case "$SCHEDULE_START" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) SCHEDULE_START="23:00" ;; esac
-    case "$SCHEDULE_END" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) SCHEDULE_END="07:00" ;; esac
-    # 兼容模式厂商固定 80% 才停；恢复阈值必须低于停止阈值（与守护的纠错一致）
-    if [ "$MODE" = "compat" ] && [ "$ENABLE_THRESHOLD" -lt 80 ]; then ENABLE_THRESHOLD=80; fi
-    if [ "$DISABLE_THRESHOLD" -ge "$ENABLE_THRESHOLD" ]; then
-      DISABLE_THRESHOLD=$((ENABLE_THRESHOLD - 5))
-      [ "$DISABLE_THRESHOLD" -lt 1 ] && DISABLE_THRESHOLD=1
-    fi
-
-    # 版本号从 module.prop 动态读取，避免前端硬编码漏更新
-    VER=$(sed -n 's/^version=//p' "$MODULE_DIR/module.prop" 2>/dev/null)
-    [ -z "$VER" ] && VER="?"
-
-    # 先清空再 read：sysfs 末行若无换行符，read 赋值成功却返回非 0，
-    # 用 `read ... || x=""` 会把读到的值清空（曾导致状态显示为 0/unknown）。
-    NODE_VAL=""; read -r NODE_VAL 2>/dev/null < "$NODE";      [ -z "$NODE_VAL" ] && NODE_VAL=-1
-    CAP="";      read -r CAP 2>/dev/null < "$CAP_FILE";       [ -z "$CAP" ] && CAP=0
-    PST="";      read -r PST 2>/dev/null < "$STAT_FILE";      [ -z "$PST" ] && PST=unknown
-    CUR="";      read -r CUR 2>/dev/null < "$CUR_FILE";       [ -z "$CUR" ] && CUR=0
-    TMP="";      read -r TMP 2>/dev/null < "$TEMP_FILE";      [ -z "$TMP" ] && TMP=0
-
-    # 旁路生效判定（权威信号，前端直接用它显示「旁路中」，不再靠充电状态/电流启发式）：
-    #   精确模式：插电 且 soc_limit < 100（充电上限被压低 = 已停止充电）
-    #   兼容模式：插电 且 smart_night == 1
-    BYPASS=0
-    _pw=0
-    _u=""; read -r _u 2>/dev/null < /sys/class/power_supply/usb/online
-    [ "$_u" = "1" ] && _pw=1
-    _w=""; read -r _w 2>/dev/null < /sys/class/power_supply/wireless/online
-    [ "$_w" = "1" ] && _pw=1
-    if [ "$_pw" = "1" ]; then
-      if [ "$MODE" = "precise" ]; then
-        _sl=""; read -r _sl 2>/dev/null < "${NODE%/*}/soc_limit"
-        case "$_sl" in ''|*[!0-9]*) _sl=100 ;; esac
-        [ "$_sl" -lt 100 ] && BYPASS=1
-      elif [ "$NODE_VAL" = "1" ]; then
-        # 兼容模式：标记为 1 还不够。厂商会无视这个标记自行恢复充电（平板早上充满到 100%），
-        # 所以还要看是否真的在充电：充电中且电流 > 0.5A 就不算旁路，否则徽章会骗人。
-        _ac=$(tr -cd '0-9' < "$CUR_FILE" 2>/dev/null)
-        case "$_ac" in ''|*[!0-9]*) _ac=0 ;; esac
-        if [ "$PST" = "Charging" ] && [ "$_ac" -gt 500000 ] 2>/dev/null; then
-          BYPASS=0
-        else
-          BYPASS=1
-        fi
-      fi
-    fi
-
-    PID=$(daemon_pid)
-    if [ -n "$PID" ]; then
-      ALIVE=1
-    else
-      ALIVE=0
-      PID=none
-    fi
-
-    [ -f "$MODULE_DIR/disable" ] && KDIS=1 || KDIS=0
-
-    # 定时：判断当前是否在窗口内
-    [ -z "$SCHEDULE_ENABLED" ] && SCHEDULE_ENABLED=0
-    [ -z "$SCHEDULE_START" ] && SCHEDULE_START="23:00"
-    [ -z "$SCHEDULE_END" ] && SCHEDULE_END="07:00"
-    SCHED_ACTIVE=0
-    if [ "$SCHEDULE_ENABLED" = "1" ]; then
-      _now=$(date '+%H:%M')
-      if [ "$SCHEDULE_START" \< "$SCHEDULE_END" ]; then
-        { [ "$_now" \< "$SCHEDULE_START" ] || [ "$_now" \> "$SCHEDULE_END" ]; } || SCHED_ACTIVE=1
-      else
-        { [ "$_now" \< "$SCHEDULE_START" ] && [ "$_now" \> "$SCHEDULE_END" ]; } || SCHED_ACTIVE=1
-      fi
-    fi
-
-    # 有效启用状态：主开关 AND（定时关 或 在窗口内）
-    EFF_ENABLED=${ENABLED:-1}
-    if [ "$SCHEDULE_ENABLED" = "1" ] && [ "$SCHED_ACTIVE" = "0" ]; then
-      EFF_ENABLED=0
-    fi
-
-    # 必须输出单行！KernelSU 的同步 exec 只回传一行输出
-    printf 'SUPPORTED=%s;NODE=%s;NODE_VAL=%s;CAP=%s;CHARGE_STATUS=%s;CURRENT=%s;TEMP=%s;ENABLED=%s;EFF_ENABLED=%s;ENABLE_THRESHOLD=%s;DISABLE_THRESHOLD=%s;CHECK_INTERVAL=%s;KSU_DISABLED=%s;DAEMON_PID=%s;DAEMON_ALIVE=%s;UID=%s;MODE=%s;BYPASS=%s;VERSION=%s;SCHEDULE_ENABLED=%s;SCHEDULE_START=%s;SCHEDULE_END=%s;SCHEDULE_ACTIVE=%s\n' \
-      "$SUP" "${NODE:-none}" "$NODE_VAL" "$CAP" "$PST" "$CUR" "$TMP" \
-      "${ENABLED:-1}" "$EFF_ENABLED" "${ENABLE_THRESHOLD:-80}" "${DISABLE_THRESHOLD:-75}" \
-      "${CHECK_INTERVAL:-15}" "$KDIS" "$PID" "$ALIVE" "$MYUID" "$MODE" "$BYPASS" "$VER" \
-      "$SCHEDULE_ENABLED" "$SCHEDULE_START" "$SCHEDULE_END" "$SCHED_ACTIVE"
+    emit_status
     ;;
-
   set)
-    _old=$(read_key "$2")
-    _r=$(set_key "$2" "$3")
-    # 记录真实执行情况，便于排查"设置不生效"
-    /system/bin/log -t bypass_webui "set $2=$3 old=$_old result=$_r uid=$(id -u 2>/dev/null)" 2>/dev/null
-    # 同时写文件：logcat 环形缓冲会被冲掉，文件不会，排查时更可靠
-    _wl="$MODULE_DIR/webui.log"
-    echo "$(date '+%m-%d %H:%M:%S') set $2=$3 old=$_old result=$_r uid=$(id -u 2>/dev/null)" >> "$_wl" 2>/dev/null
-    _n=$(wc -l < "$_wl" 2>/dev/null)
-    [ -n "$_n" ] && [ "$_n" -gt 300 ] && tail -150 "$_wl" > "$_wl.tmp" 2>/dev/null && mv "$_wl.tmp" "$_wl" 2>/dev/null
-    # 总开关是特殊键：关闭要恢复充电并退出全部进程，打开要重新拉起
-    case "$_r" in
-      OK=*)
-        if [ "$2" = "ENABLED" ]; then
-          case "$3" in
-            0)
-              stop_all
-              echo "$(date '+%m-%d %H:%M:%S') [I] WebUI：关闭旁路供电，已恢复充电并退出所有进程" >> "$LOG_FILE" 2>/dev/null
-              ;;
-            1)
-              start_all
-              echo "$(date '+%m-%d %H:%M:%S') [I] WebUI：开启旁路供电，已拉起看护/守护/监听" >> "$LOG_FILE" 2>/dev/null
-              ;;
-          esac
-        fi
-        ;;
-    esac
-    # 通知守护进程立刻重新裁决，不必等满一个巡检周期
-    _dpid=$(daemon_pid)
-    [ -n "$_dpid" ] && kill -USR1 "$_dpid" 2>/dev/null
-    echo "$_r"
+    shift
+    cmd_set 0 "$@"
     ;;
-
+  set_status)
+    shift
+    cmd_set 1 "$@"
+    ;;
+  override)
+    cmd_override 0 "$2"
+    ;;
+  override_status)
+    cmd_override 1 "$2"
+    ;;
   wake)
-    # WebUI 打开时调用：唤醒处于长睡的守护进程，立刻裁决一次并刷新状态。
-    # status 本身即时读 sysfs，但旁路开关的裁决由守护进程负责，需要唤醒它。
-    _dpid=$(daemon_pid)
-    if [ -n "$_dpid" ]; then
-      kill -USR1 "$_dpid" 2>/dev/null
+    if send_event "EVT:WAKE"; then
       echo "OK=woken"
     else
       echo "ERR=no_daemon"
     fi
     ;;
-
   start)
-    # 手动拉起守护（配置里 ENABLED 保持原样）。模块已关闭时不允许单独启动。
-    if [ "$(read_key ENABLED)" = "0" ]; then
+    ensure_config
+    load_config "$CONF_FILE"
+    if [ "$ENABLED" != "1" ]; then
       echo "ERR=disabled"
-    elif supervisor_alive; then
-      start_all
+    elif supervisor_pid_fast && daemon_pid_fast; then
+      send_event "EVT:RELOAD" 2>/dev/null
       echo "OK=already_running"
     else
-      start_all
+      start_all_services
       echo "OK=started"
     fi
     ;;
-
   stop)
-    stop_all
+    stop_all_services
+    log_i "WebUI：已手动停止后台服务并恢复充电"
     echo "OK=stopped"
     ;;
-
   log)
-    # 同样输出单行：换行用字面量 \n 转义，前端再还原
-    if [ -f "$LOG_FILE" ]; then
+    if [ -f "$LOG_FILE" ] && [ -s "$LOG_FILE" ]; then
       printf 'LOG='
-      tail -n 40 "$LOG_FILE" | awk '{printf "%s\\n", $0}'
+      tail -n 50 "$LOG_FILE" | awk '{gsub(/\r/, ""); printf "%s\\n", $0}'
       printf '\n'
     else
       echo 'LOG=(暂无日志)'
     fi
     ;;
-
+  clear_log)
+    ensure_dirs
+    (
+      if command -v flock >/dev/null 2>&1; then
+        flock -n 8 || exit 0
+      fi
+      : > "$LOG_FILE" 2>/dev/null
+    ) 8>"$LOG_LOCK" 2>/dev/null
+    log_i "WebUI：已清空运行日志"
+    echo "OK=cleared"
+    ;;
   *)
     echo "ERR=unknown_command"
     ;;

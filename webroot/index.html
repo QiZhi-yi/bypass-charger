@@ -6,131 +6,153 @@
 <title>自动旁路供电</title>
 <style>
   :root{
-    --bg:#0e1014; --card:#171a21; --card2:#1e222b; --line:#272c36;
-    --tx:#e9ecf1; --tx2:#8d95a3; --acc:#3ddc97; --acc2:#2dbd80;
-    --warn:#f5b942; --red:#f0716c; --blue:#5aa9f0;
-    --r:.9rem;
+    --bg:#0c0f14; --card:#151922; --card2:#1c222e; --line:#262d3c;
+    --tx:#edf1f7; --tx2:#8d97a8; --tx3:#5c6576;
+    --acc:#34d399; --acc2:#22b581;
+    --blue:#5aa9f0; --warn:#f5b942; --red:#f0716c; --purple:#a78bfa;
+    --r:.95rem;
   }
-  /* 基准字号随屏幕宽度自适应，所有尺寸用 rem，整体等比缩放 */
-  html{font-size:clamp(14px, 4.3vw, 18px)}
+  html{font-size:clamp(14px, 4.2vw, 17px)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
     line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
-  body{padding:1rem .9rem calc(1.8rem + env(safe-area-inset-bottom))}
+  body{padding:1rem .9rem calc(2rem + env(safe-area-inset-bottom))}
   .wrap{width:min(100%, 40rem);margin:0 auto}
 
-  header{display:flex;align-items:center;gap:.6rem;margin:.25rem .1rem 1rem}
-  .h-title{font-size:1.15rem;font-weight:650;letter-spacing:.2px}
-  .h-sub{font-size:.75rem;color:var(--tx2);margin-top:1px}
-  .badges{margin-left:auto;display:flex;gap:.4rem;align-items:center}
-  .badge{font-size:.72rem;font-weight:600;padding:.3rem .65rem;border-radius:999px;
+  /* 顶部栏 */
+  header{display:flex;align-items:center;gap:.6rem;margin:.2rem .1rem .95rem}
+  .h-title{font-size:1.15rem;font-weight:700;letter-spacing:.2px}
+  .h-sub{font-size:.72rem;color:var(--tx2);margin-top:1px}
+  .badges{margin-left:auto;display:flex;gap:.38rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .badge{font-size:.7rem;font-weight:650;padding:.28rem .62rem;border-radius:999px;
     background:var(--card2);color:var(--tx2);border:1px solid var(--line);white-space:nowrap}
-  .badge.on{background:rgba(61,220,151,.14);color:var(--acc);border-color:rgba(61,220,151,.35)}
-  .badge.off{background:rgba(141,149,163,.12);color:var(--tx2)}
-  .badge.err{background:rgba(240,113,108,.14);color:var(--red);border-color:rgba(240,113,108,.3)}
+  .badge.on{background:rgba(52,211,153,.14);color:var(--acc);border-color:rgba(52,211,153,.35)}
+  .badge.blue{background:rgba(90,169,240,.14);color:#7fbaff;border-color:rgba(90,169,240,.35)}
+  .badge.warn{background:rgba(245,185,66,.14);color:var(--warn);border-color:rgba(245,185,66,.35)}
+  .badge.err{background:rgba(240,113,108,.14);color:var(--red);border-color:rgba(240,113,108,.35)}
 
+  /* 卡片 */
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
     padding:1rem;margin-bottom:.75rem}
-  .card-t{font-size:.75rem;font-weight:600;color:var(--tx2);letter-spacing:.4px;margin-bottom:.8rem}
-  .divider{height:1px;background:var(--line);margin:1rem 0}
+  .card-t{font-size:.78rem;font-weight:650;color:var(--tx2);letter-spacing:.3px;margin-bottom:.75rem}
+  .divider{height:1px;background:var(--line);margin:.95rem 0}
 
   /* 主状态卡 */
-  .hero{display:flex;align-items:center;gap:1.1rem;padding:1.1rem 1rem}
-  .ring{position:relative;width:clamp(5.6rem, 24vw, 7.4rem);height:clamp(5.6rem, 24vw, 7.4rem);flex:0 0 auto}
+  .hero{display:flex;align-items:center;gap:1rem;padding:1.05rem 1rem}
+  .ring{position:relative;width:clamp(5.6rem, 24vw, 7.2rem);height:clamp(5.6rem, 24vw, 7.2rem);flex:0 0 auto}
   .ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
   .ring .arc{fill:none;stroke:var(--line);stroke-width:9}
   .ring .bar{fill:none;stroke:var(--acc);stroke-width:9;stroke-linecap:round;
-    transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1),stroke .3s}
-  .ring .in{position:absolute;inset:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:center}
-  .ring .pct{font-size:clamp(1.5rem, 6.5vw, 2.1rem);font-weight:700;letter-spacing:-.5px;line-height:1}
-  .ring .pct small{font-size:.72rem;font-weight:600;color:var(--tx2);margin-left:1px}
-  .ring .cap{font-size:.62rem;color:var(--tx2);margin-top:.2rem;letter-spacing:.5px}
+    transition:stroke-dashoffset .55s cubic-bezier(.4,0,.2,1),stroke .3s}
+  .ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .pct{font-size:clamp(1.45rem, 6.2vw, 2rem);font-weight:750;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums}
+  .ring .pct small{font-size:.7rem;font-weight:600;color:var(--tx2);margin-left:1px}
+  .ring .cap{font-size:.62rem;color:var(--tx2);margin-top:.22rem}
 
   .hero-r{flex:1;min-width:0}
-  .state{font-size:1.05rem;font-weight:650;margin-bottom:2px}
-  .state-d{font-size:.78rem;color:var(--tx2);margin-bottom:.7rem}
-  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
-  .m{background:var(--card2);border-radius:.6rem;padding:.5rem .6rem;min-width:0}
-  .m-k{font-size:.66rem;color:var(--tx2);letter-spacing:.3px}
-  .m-v{font-size:.88rem;font-weight:600;margin-top:1px;font-variant-numeric:tabular-nums;word-break:break-all}
+  .state{font-size:1.05rem;font-weight:700;margin-bottom:2px}
+  .state-d{font-size:.76rem;color:var(--tx2);margin-bottom:.68rem;line-height:1.45}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+  .m{background:var(--card2);border:1px solid rgba(255,255,255,.03);border-radius:.6rem;padding:.45rem .58rem;min-width:0}
+  .m-k{font-size:.64rem;color:var(--tx2)}
+  .m-v{font-size:.84rem;font-weight:650;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* 快捷操作分段条 */
+  .seg{display:grid;grid-template-columns:repeat(3, 1fr);gap:.45rem}
+  .seg-btn{margin:0;padding:.62rem .35rem;border-radius:.65rem;background:var(--card2);color:var(--tx2);
+    border:1px solid var(--line);font-size:.8rem;font-weight:600;cursor:pointer;transition:.18s}
+  .seg-btn.active{background:rgba(52,211,153,.15);color:var(--acc);border-color:rgba(52,211,153,.45)}
+  .seg-btn.active.full{background:rgba(90,169,240,.16);color:#7fbaff;border-color:rgba(90,169,240,.45)}
+  .seg-btn.active.bypass{background:rgba(245,185,66,.16);color:var(--warn);border-color:rgba(245,185,66,.45)}
+  .seg-btn:disabled{opacity:.38}
 
   /* 开关行 */
   .row{display:flex;align-items:center;gap:.75rem}
-  .row-t{font-size:.95rem;font-weight:550}
-  .row-d{font-size:.74rem;color:var(--tx2);margin-top:1px}
-  .switch{margin-left:auto;position:relative;width:3rem;height:1.75rem;flex:0 0 auto}
+  .row-t{font-size:.94rem;font-weight:600}
+  .row-d{font-size:.73rem;color:var(--tx2);margin-top:2px}
+  .switch{margin-left:auto;position:relative;width:3rem;height:1.72rem;flex:0 0 auto}
   .switch input{position:absolute;opacity:0;width:0;height:0}
-  .switch span{position:absolute;inset:0;background:#333945;border-radius:999px;
-    transition:.25s;cursor:pointer}
-  .switch span::after{content:"";position:absolute;width:1.4rem;height:1.4rem;left:.18rem;top:.18rem;
-    background:#fff;border-radius:50%;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .switch span{position:absolute;inset:0;background:#313847;border-radius:999px;transition:.22s;cursor:pointer}
+  .switch span::after{content:"";position:absolute;width:1.36rem;height:1.36rem;left:.18rem;top:.18rem;
+    background:#fff;border-radius:50%;transition:.22s;box-shadow:0 1px 3px rgba(0,0,0,.45)}
   .switch input:checked + span{background:var(--acc2)}
-  .switch input:checked + span::after{transform:translateX(1.25rem)}
-  .switch input:disabled + span{opacity:.45}
+  .switch input:checked + span::after{transform:translateX(1.26rem)}
+  .switch input:disabled + span{opacity:.4}
 
-  /* 滑块 */
-  .sl{margin-bottom:1rem}
+  /* 折叠标题 */
+  .acc-head{display:flex;align-items:center;gap:.5rem;cursor:pointer;user-select:none}
+  .acc-head .card-t{margin-bottom:0}
+  .acc-sum{margin-left:auto;font-size:.73rem;color:var(--tx2);font-variant-numeric:tabular-nums}
+  .acc-arrow{color:var(--tx2);font-size:1.5rem;line-height:1;transition:.18s;margin-left:.25rem}
+  .acc-body{margin-top:.85rem}
+
+  /* 快捷预设芯片 */
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.9rem}
+  .chip{width:auto;margin:0;padding:.34rem .68rem;border-radius:999px;font-size:.74rem;font-weight:600;
+    background:var(--card2);color:var(--tx2);border:1px solid var(--line)}
+  .chip.active{background:rgba(52,211,153,.14);color:var(--acc);border-color:rgba(52,211,153,.4)}
+
+  /* 滑块 + 微调步进 */
+  .sl{margin-bottom:.95rem}
   .sl:last-of-type{margin-bottom:.4rem}
-  .sl-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.45rem}
+  .sl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:.42rem}
   .sl-l{font-size:.84rem;color:var(--tx)}
-  .sl-v{font-size:.9rem;font-weight:650;color:var(--acc);font-variant-numeric:tabular-nums}
-  input[type=range]{-webkit-appearance:none;width:100%;height:.3rem;border-radius:.2rem;
-    background:#2b3140;outline:none;margin:0}
+  .sl-ctrl{display:flex;align-items:center;gap:.35rem}
+  .sl-v{font-size:.9rem;font-weight:700;color:var(--acc);min-width:3.2rem;text-align:center;font-variant-numeric:tabular-nums}
+  .mini-btn{width:1.75rem;height:1.75rem;padding:0;margin:0;border-radius:.45rem;
+    background:var(--card2);color:var(--tx);border:1px solid var(--line);
+    font-size:.95rem;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .mini-btn:active{background:#2b3242}
+  input[type=range]{-webkit-appearance:none;width:100%;height:.32rem;border-radius:.2rem;
+    background:#2a3142;outline:none;margin:.1rem 0}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.3rem;height:1.3rem;
     border-radius:50%;background:#fff;border:3px solid var(--acc2);cursor:pointer;
     box-shadow:0 2px 6px rgba(0,0,0,.45)}
-  .hint{font-size:.7rem;color:var(--tx2);margin-top:.55rem;line-height:1.5}
+  .hint{font-size:.71rem;color:var(--tx2);margin-top:.55rem;line-height:1.52}
 
-  /* 时间选择器（自绘步进器，样式统一、无原生弹窗）*/
-  .time-row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.9rem}
-  .time-l{display:block;font-size:.72rem;color:var(--tx2);margin-bottom:.3rem}
+  /* 自绘时间步进器 */
+  .time-row{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:.2rem}
+  .time-l{display:block;font-size:.72rem;color:var(--tx2);margin-bottom:.32rem}
   .time-sel{display:flex;align-items:center;gap:.3rem}
-  .time-colon{color:var(--tx2);font-weight:600;font-size:1.1rem;flex:0 0 auto}
+  .time-colon{color:var(--tx2);font-weight:700;font-size:1.1rem;flex:0 0 auto}
   .step{display:flex;flex-direction:column;align-items:center;gap:.2rem;flex:1}
-  .step-val{font-size:1.3rem;font-weight:700;font-variant-numeric:tabular-nums;
+  .step-val{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums;
     background:var(--card2);border:1px solid var(--line);border-radius:.5rem;
-    padding:.3rem 0;width:100%;text-align:center;line-height:1.2}
-  .step-btn{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:.4rem;
+    padding:.28rem 0;width:100%;text-align:center;line-height:1.2}
+  .step-btn{width:100%;margin:0;background:var(--card2);border:1px solid var(--line);border-radius:.4rem;
     color:var(--tx2);font-size:.72rem;line-height:1;padding:.32rem 0;cursor:pointer;
-    font-family:inherit;transition:.15s;touch-action:manipulation;
-    -webkit-user-select:none;user-select:none}
-  .step-btn:active{background:#2b3140;color:var(--tx)}
-  .time-sel.off{opacity:.45;pointer-events:none}
+    font-family:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .step-btn:active{background:#2b3242;color:var(--tx)}
+  .time-sel.off{opacity:.42;pointer-events:none}
 
-  button{width:100%;padding:.75rem;border-radius:.65rem;border:none;font-size:.9rem;
-    font-weight:600;font-family:inherit;cursor:pointer;transition:.18s;
-    background:var(--acc2);color:#07130d;margin-top:.6rem}
+  /* 通用按钮 */
+  button{width:100%;padding:.72rem;border-radius:.65rem;border:none;font-size:.88rem;
+    font-weight:650;font-family:inherit;cursor:pointer;transition:.16s;
+    background:var(--acc2);color:#06140e;margin-top:.65rem}
   button:active{transform:scale(.985);opacity:.88}
-  button:disabled{opacity:.4;transform:none}
+  button:disabled{opacity:.38;transform:none}
   .btn-ghost{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
 
-  /* 日志（可折叠） */
-  .log-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
-  .log-head .card-t{margin-bottom:0}
-  .log-arrow{color:var(--tx2);font-size:1.5rem;line-height:1;transition:.2s}
-  /* 折叠区内容与标题的间距（时间区自带 margin-top，故更小） */
-  #thrBody{margin-top:.85rem}
-  #schedBody{margin-top:.2rem}
-  pre.log{margin:.8rem 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.68rem;
-    line-height:1.65;color:#9aa4b2;max-height:12rem;overflow-y:auto;
-    background:#0b0d11;border-radius:.6rem;padding:.7rem;white-space:pre-wrap;
-    word-break:break-all;border:1px solid #1d222b}
+  /* 日志工具栏与内容 */
+  .log-bar{display:flex;align-items:center;gap:.45rem;margin-bottom:.5rem}
+  .log-bar .tag{font-size:.68rem;color:var(--tx2);margin-right:auto}
+  .log-bar button{width:auto;margin:0;padding:.32rem .65rem;font-size:.72rem;border-radius:.45rem}
+  pre.log{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.67rem;
+    line-height:1.62;color:#9ea9b8;max-height:13.5rem;overflow-y:auto;
+    background:#090b0f;border-radius:.6rem;padding:.72rem;white-space:pre-wrap;
+    word-break:break-all;border:1px solid #1d2330}
 
-  .foot{text-align:center;font-size:.68rem;color:#5c6473;margin-top:1.1rem;line-height:1.7}
-  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.64rem;color:#5c6473;
-    word-break:break-all}
-  .errbox{background:rgba(240,113,108,.1);border:1px solid rgba(240,113,108,.25);
-    color:var(--red);border-radius:.75rem;padding:.75rem;font-size:.8rem;margin-bottom:.75rem;
-    display:none}
+  /* 底栏与提示 */
+  .foot{text-align:center;font-size:.68rem;color:var(--tx3);margin-top:1.15rem;line-height:1.72}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.64rem;color:var(--tx3);word-break:break-all}
+  .errbox{background:rgba(240,113,108,.1);border:1px solid rgba(240,113,108,.28);
+    color:var(--red);border-radius:.75rem;padding:.72rem .85rem;font-size:.79rem;margin-bottom:.75rem;display:none}
   .opmsg{position:fixed;top:1rem;left:0;right:0;margin:0 auto;z-index:999;
-    display:none;width:max-content;max-width:80%;
-    border-radius:.8rem;padding:.75rem 1.2rem;
-    font-size:.82rem;line-height:1.5;text-align:center;
-    box-shadow:0 6px 20px rgba(0,0,0,.5)}
-  .opmsg.ok{display:block;background:#12351f;border:1px solid rgba(61,220,151,.45);color:#7fe6b4}
-  .opmsg.bad{display:block;background:#3a1715;border:1px solid rgba(240,113,108,.45);color:#f5a9a5}
+    display:none;width:max-content;max-width:86%;border-radius:.8rem;padding:.7rem 1.15rem;
+    font-size:.8rem;line-height:1.45;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+  .opmsg.ok{display:block;background:#103220;border:1px solid rgba(52,211,153,.45);color:#7fe9bc}
+  .opmsg.bad{display:block;background:#3a1615;border:1px solid rgba(240,113,108,.45);color:#f5a9a5}
 </style>
 </head>
 <body>
@@ -139,17 +161,18 @@
   <header>
     <div>
       <div class="h-title">自动旁路供电</div>
-      <div class="h-sub">v<span id="verTx">--</span></div>
+      <div class="h-sub">作者：爱哭的小女孩龍 v<span id="verTx">--</span></div>
     </div>
     <div class="badges">
-      <div class="badge" id="modeBadge" style="display:none;background:rgba(96,165,250,.14);color:#7fb6ff;border-color:rgba(96,165,250,.35)"></div>
-      <div class="badge off" id="badge">读取中</div>
+      <div class="badge blue" id="modeBadge" style="display:none"></div>
+      <div class="badge" id="badge">读取中</div>
     </div>
   </header>
 
   <div class="errbox" id="errbox"></div>
   <div class="opmsg" id="opMsg"></div>
 
+  <!-- 实时遥测主卡 -->
   <section class="card hero">
     <div class="ring">
       <svg viewBox="0 0 118 118">
@@ -167,16 +190,30 @@
       <div class="state-d" id="stateSub">正在读取状态…</div>
       <div class="metrics">
         <div class="m"><div class="m-k">电池电流</div><div class="m-v" id="mI">—</div></div>
-        <div class="m"><div class="m-k">温度</div><div class="m-v" id="mT">—</div></div>
+        <div class="m"><div class="m-k">充放功率</div><div class="m-v" id="mW">—</div></div>
+        <div class="m"><div class="m-k">电池温度</div><div class="m-v" id="mT">—</div></div>
+        <div class="m"><div class="m-k">供电 / 电压</div><div class="m-v" id="mV">—</div></div>
       </div>
     </div>
   </section>
 
+  <!-- 快捷覆盖模式 -->
+  <section class="card" id="quickCard">
+    <div class="card-t">快捷控制（拔电自动恢复自动规则）</div>
+    <div class="seg">
+      <button class="seg-btn active" id="ovAuto" data-ov="auto">自动规则</button>
+      <button class="seg-btn" id="ovBypass" data-ov="bypass">立即旁路</button>
+      <button class="seg-btn" id="ovFull" data-ov="full">临时充满</button>
+    </div>
+    <div class="hint" id="ovHint">按设定阈值与定时自动管理充电。</div>
+  </section>
+
+  <!-- 总开关 + 充电阈值 -->
   <section class="card">
     <div class="row">
       <div>
         <div class="row-t">启用旁路供电</div>
-        <div class="row-d">到达阈值后停止充电，改由适配器供电</div>
+        <div class="row-d">关闭后立即恢复充电并退出全部后台进程</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="swEnable">
@@ -186,120 +223,181 @@
 
     <div class="divider"></div>
 
-    <div class="log-head" id="thrHead">
+    <div class="acc-head" id="thrHead">
       <div class="card-t">充电阈值</div>
-      <span class="log-arrow" id="thrArrow">▸</span>
+      <span class="acc-sum" id="thrSum">80% 停 / 75% 充</span>
+      <span class="acc-arrow" id="thrArrow">▸</span>
     </div>
-    <div id="thrBody" hidden>
+    <div class="acc-body" id="thrBody" hidden>
+      <div class="chips" id="presetChips"></div>
       <div class="sl">
         <div class="sl-h">
           <span class="sl-l">停止充电</span>
-          <span class="sl-v" id="v1">80%</span>
+          <div class="sl-ctrl">
+            <button class="mini-btn" type="button" data-step="t1" data-d="-1">−</button>
+            <span class="sl-v" id="v1">80%</span>
+            <button class="mini-btn" type="button" data-step="t1" data-d="1">+</button>
+          </div>
         </div>
         <input type="range" id="t1" min="1" max="100" step="1" value="80">
       </div>
       <div class="sl">
         <div class="sl-h">
           <span class="sl-l">恢复充电</span>
-          <span class="sl-v" id="v2">75%</span>
+          <div class="sl-ctrl">
+            <button class="mini-btn" type="button" data-step="t2" data-d="-1">−</button>
+            <span class="sl-v" id="v2">75%</span>
+            <button class="mini-btn" type="button" data-step="t2" data-d="1">+</button>
+          </div>
         </div>
-        <input type="range" id="t2" min="1" max="99" step="1" value="75">
+        <input type="range" id="t2" min="1" max="95" step="1" value="75">
       </div>
-      <div class="hint" id="hint">恢复阈值需低于停止阈值，至少相差 5%；否则会在同一电量反复开关。</div>
+      <div class="hint" id="hint">恢复阈值需低于停止阈值至少 5%，避免在同一电量反复开关。</div>
       <button id="btnSave" hidden>保存阈值</button>
     </div>
   </section>
 
+  <!-- 定时旁路 -->
   <section class="card">
     <div class="row">
       <div>
         <div class="row-t">定时旁路</div>
-        <div class="row-d">仅在指定时间段内启用旁路，其余时间正常充电</div>
+        <div class="row-d">仅在指定时间段内启用，窗口外正常充电</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="swSched">
         <span></span>
       </label>
     </div>
-    <div class="log-head" id="schedHead" style="margin-top:.9rem">
+
+    <div class="divider"></div>
+
+    <div class="acc-head" id="schedHead">
       <div class="card-t">定时设置</div>
-      <span class="log-arrow" id="schedArrow">▸</span>
+      <span class="acc-sum" id="schedSum">23:00 ~ 07:00</span>
+      <span class="acc-arrow" id="schedArrow">▸</span>
     </div>
-    <div id="schedBody" hidden>
+    <div class="acc-body" id="schedBody" hidden>
       <div class="time-row">
         <div>
-          <label class="time-l">开始时间</label>
+          <label class="time-l">开始时间（精确进入）</label>
           <div class="time-sel" id="schedStartBox">
             <div class="step">
-              <button class="step-btn" data-k="startH" data-d="1">▲</button>
+              <button class="step-btn" type="button" data-k="startH" data-d="1">▲</button>
               <div class="step-val" id="schedStartH">23</div>
-              <button class="step-btn" data-k="startH" data-d="-1">▼</button>
+              <button class="step-btn" type="button" data-k="startH" data-d="-1">▼</button>
             </div>
             <span class="time-colon">:</span>
             <div class="step">
-              <button class="step-btn" data-k="startM" data-d="1">▲</button>
+              <button class="step-btn" type="button" data-k="startM" data-d="1">▲</button>
               <div class="step-val" id="schedStartM">00</div>
-              <button class="step-btn" data-k="startM" data-d="-1">▼</button>
+              <button class="step-btn" type="button" data-k="startM" data-d="-1">▼</button>
             </div>
           </div>
         </div>
         <div>
-          <label class="time-l">结束时间</label>
+          <label class="time-l">结束时间（精确恢复）</label>
           <div class="time-sel" id="schedEndBox">
             <div class="step">
-              <button class="step-btn" data-k="endH" data-d="1">▲</button>
+              <button class="step-btn" type="button" data-k="endH" data-d="1">▲</button>
               <div class="step-val" id="schedEndH">07</div>
-              <button class="step-btn" data-k="endH" data-d="-1">▼</button>
+              <button class="step-btn" type="button" data-k="endH" data-d="-1">▼</button>
             </div>
             <span class="time-colon">:</span>
             <div class="step">
-              <button class="step-btn" data-k="endM" data-d="1">▲</button>
+              <button class="step-btn" type="button" data-k="endM" data-d="1">▲</button>
               <div class="step-val" id="schedEndM">00</div>
-              <button class="step-btn" data-k="endM" data-d="-1">▼</button>
+              <button class="step-btn" type="button" data-k="endM" data-d="-1">▼</button>
             </div>
           </div>
         </div>
       </div>
       <div class="hint" id="schedHint">定时关闭，全天启用旁路</div>
-      <div class="hint" style="margin-top:2px;color:#5c6473">长按按钮可以更快设置时间</div>
+      <div class="hint" style="margin-top:2px;color:var(--tx3)">长按 ▲ / ▼ 可连续快速调整</div>
       <button id="btnSchedSave" hidden>保存定时</button>
     </div>
   </section>
 
+  <!-- 高温暂停充电保护 -->
   <section class="card">
-    <div class="card-t">巡检间隔</div>
-    <div class="sl">
-      <div class="sl-h">
-        <span class="sl-l">每次检查的间隔</span>
-        <span class="sl-v" id="v3">15 秒</span>
+    <div class="row">
+      <div>
+        <div class="row-t">高温暂停充电</div>
+        <div class="row-d">电池过热时自动切入旁路降温，回落后恢复</div>
       </div>
-      <input type="range" id="t3" min="5" max="600" step="5" value="15">
+      <label class="switch">
+        <input type="checkbox" id="swTemp">
+        <span></span>
+      </label>
     </div>
-    <div class="hint">间隔越短响应越快，但唤醒更频繁、略耗电。建议 10–30 秒。</div>
+
+    <div class="divider"></div>
+
+    <div class="acc-head" id="tempHead">
+      <div class="card-t">温度阈值</div>
+      <span class="acc-sum" id="tempSum">≥42°C 停 / ≤38°C 充</span>
+      <span class="acc-arrow" id="tempArrow">▸</span>
+    </div>
+    <div class="acc-body" id="tempBody" hidden>
+      <div class="sl">
+        <div class="sl-h">
+          <span class="sl-l">暂停充电温度</span>
+          <div class="sl-ctrl">
+            <button class="mini-btn" type="button" data-step="thHi" data-d="-1">−</button>
+            <span class="sl-v" id="vThHi">42 °C</span>
+            <button class="mini-btn" type="button" data-step="thHi" data-d="1">+</button>
+          </div>
+        </div>
+        <input type="range" id="thHi" min="35" max="55" step="1" value="42">
+      </div>
+      <div class="sl">
+        <div class="sl-h">
+          <span class="sl-l">恢复充电温度</span>
+          <div class="sl-ctrl">
+            <button class="mini-btn" type="button" data-step="thLo" data-d="-1">−</button>
+            <span class="sl-v" id="vThLo">38 °C</span>
+            <button class="mini-btn" type="button" data-step="thLo" data-d="1">+</button>
+          </div>
+        </div>
+        <input type="range" id="thLo" min="30" max="53" step="1" value="38">
+      </div>
+      <div class="hint" id="tempHint">恢复温度须低于暂停温度至少 2°C。</div>
+      <button id="btnTempSave" hidden>保存温度设置</button>
+    </div>
   </section>
 
+  <!-- 运行日志 -->
   <section class="card">
-    <div class="log-head" id="logHead">
+    <div class="acc-head" id="logHead">
       <div class="card-t">运行日志</div>
-      <span class="log-arrow" id="logArrow">▸</span>
+      <span class="acc-sum" id="logSum"></span>
+      <span class="acc-arrow" id="logArrow">▸</span>
     </div>
-    <pre class="log" id="log" hidden>加载中…</pre>
+    <div class="acc-body" id="logBody" hidden>
+      <div class="log-bar">
+        <span class="tag" id="logFollowTag">自动跟随最新</span>
+        <button class="btn-ghost" type="button" id="btnLogRefresh">刷新</button>
+        <button class="btn-ghost" type="button" id="btnLogClear">清空</button>
+      </div>
+      <pre class="log" id="log">加载中…</pre>
+    </div>
   </section>
 
+  <!-- 守护异常提示卡 -->
   <section class="card" id="daemonCard" style="display:none">
     <div class="row">
       <div>
         <div class="row-t">守护进程未运行</div>
-        <div class="row-d">自动控制需要守护进程常驻</div>
+        <div class="row-d">事件驱动自动控制需要守护进程驻留</div>
       </div>
-      <button class="btn-ghost" id="btnStart" style="width:auto;padding:.6rem 1.1rem;margin-left:auto">启动</button>
+      <button class="btn-ghost" id="btnStart" style="width:auto;padding:.58rem 1.1rem;margin:0 0 0 auto">启动</button>
     </div>
   </section>
 
   <div class="foot">
     <div class="mono" id="nodePath">—</div>
-    <div style="margin-top:.4rem" id="daemonLine">—</div>
-    <div style="margin-top:.25rem" id="bridgeInfo">桥接检测中…</div>
+    <div style="margin-top:.35rem" id="daemonLine">—</div>
+    <div style="margin-top:.2rem" id="bridgeInfo">桥接检测中…</div>
   </div>
 </div>
 
@@ -308,14 +406,15 @@
   "use strict";
 
   var SH = "/data/adb/modules/bypass_charger/webui.sh";
-  var CIRC = 320.4;              // 2πr, r=51
+  var CIRC = 320.4;
   var state = null;
   var busy = false;
-  var timer = null;
+  var pollTimer = null;
+  var logTimer = null;
 
   var el = function(id){ return document.getElementById(id); };
 
-  /* ---------------- KSU 桥接 ---------------- */
+  /* ---------------- KSU 三签名自适应桥接 ---------------- */
   var BRIDGE_MODE = null;
   var BRIDGE_TRIED = [];
   var cbSeq = 0;
@@ -362,7 +461,7 @@
       function cleanup(){
         if (cbName && window[cbName]) { try { delete window[cbName]; } catch(e){} }
       }
-      var timer = setTimeout(function(){
+      var t = setTimeout(function(){
         if (settled) return;
         settled = true;
         cleanup();
@@ -372,7 +471,7 @@
       function fin(a, b, c){
         if (settled) return;
         settled = true;
-        clearTimeout(timer);
+        clearTimeout(t);
         cleanup();
         resolve(normResult(a, b, c));
       }
@@ -394,7 +493,7 @@
       } catch (e) {
         if (!settled) {
           settled = true;
-          clearTimeout(timer);
+          clearTimeout(t);
           cleanup();
           reject(e);
         }
@@ -405,11 +504,11 @@
   function probeBridge(){
     if (!hasKsu()) return Promise.reject(new Error("未检测到 ksu 对象"));
     BRIDGE_TRIED = [];
-    var modes = [2, 3, 1];   // 优先异步签名，避免同步 ksu.exec 阻塞 JS 主线程导致界面卡死
+    var modes = [2, 3, 1];
     var i = 0;
     function next(){
       if (i >= modes.length) {
-        return Promise.reject(new Error("三种调用方式都不通 — " + BRIDGE_TRIED.join(" ; ")));
+        return Promise.reject(new Error("三种桥接方式均不可用：" + BRIDGE_TRIED.join(" ; ")));
       }
       var m = modes[i++];
       return execMode("echo __KSU_OK__", m, 2000).then(function(r){
@@ -430,15 +529,15 @@
 
   function paintBridge(){
     var n = el("bridgeInfo");
-    if (n) n.textContent = BRIDGE_MODE ? ("桥接方式 " + BRIDGE_MODE) : "桥接未就绪";
+    if (n) n.textContent = BRIDGE_MODE ? ("KSU 桥接方式 " + BRIDGE_MODE) : "桥接未就绪";
   }
 
   function run(cmd){
     if (!hasKsu()) {
-      return Promise.reject(new Error("未检测到 KernelSU 接口，请在 KSU 管理器中打开本页"));
+      return Promise.reject(new Error("未检测到 KernelSU WebUI 接口，请在管理器中打开本页"));
     }
-    var start = BRIDGE_MODE ? Promise.resolve(BRIDGE_MODE) : probeBridge();
-    return start.then(function(mode){
+    var p = BRIDGE_MODE ? Promise.resolve(BRIDGE_MODE) : probeBridge();
+    return p.then(function(mode){
       return execMode(cmd, mode, 8000).then(function(r){
         if (r.errno !== 0) {
           throw new Error((r.stderr || "").replace(/\s+$/, "") || ("退出码 " + r.errno));
@@ -451,74 +550,141 @@
     });
   }
 
-  function toast(msg){
-    if (typeof ksu !== "undefined" && ksu && typeof ksu.toast === "function") {
-      try { ksu.toast(msg); return; } catch(e){}
-    }
-    var b = el("errbox");
-    b.textContent = msg; b.style.display = "block";
-    setTimeout(function(){ b.style.display = "none"; }, 2600);
-  }
-
   function parseKV(txt){
     var o = {};
-    String(txt || "").split(/[\n;]/).forEach(function(line){
-      var i = line.indexOf("=");
-      if (i > 0) o[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    String(txt || "").split(/[\n;]/).forEach(function(part){
+      var idx = part.indexOf("=");
+      if (idx > 0) o[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
     });
     return o;
   }
 
-  /* ---------------- 渲染 ---------------- */
+  /* ---------------- 悬浮提示与错误翻译 ---------------- */
+  var opTimer = null;
+  function opMsg(text, ok){
+    var n = el("opMsg");
+    if (opTimer) { clearTimeout(opTimer); opTimer = null; }
+    if (!text) { n.className = "opmsg"; n.textContent = ""; return; }
+    n.className = "opmsg " + (ok ? "ok" : "bad");
+    n.textContent = text;
+    opTimer = setTimeout(function(){ n.className = "opmsg"; n.textContent = ""; }, 4800);
+  }
+
+  function friendlyErr(raw){
+    var s = String(raw || "");
+    if (s.indexOf("not_plugged") > -1) return "请先插上充电器后再使用临时模式";
+    if (s.indexOf("low_battery") > -1) return "电量过低（≤15%），禁止立即旁路以防关机";
+    if (s.indexOf("compat_floor_80") > -1) return "兼容模式硬件限制：阈值/旁路最低为 80%";
+    if (s.indexOf("threshold_order") > -1) return "恢复阈值必须低于停止阈值";
+    if (s.indexOf("threshold_gap") > -1) return "两个阈值至少相差 5%";
+    if (s.indexOf("schedule_same") > -1) return "定时开始与结束时间不能相同";
+    if (s.indexOf("temp_order") > -1 || s.indexOf("temp_gap") > -1) return "恢复温度须低于暂停温度至少 2°C";
+    if (s.indexOf("disabled") > -1) return "请先开启「启用旁路供电」总开关";
+    return s || "操作失败";
+  }
+
+  /* ---------------- 客户端参数白名单（防命令注入） ---------------- */
+  var ALLOWED_KEY = /^(ENABLED|ENABLE_THRESHOLD|DISABLE_THRESHOLD|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END|TEMP_PROTECT|TEMP_HIGH|TEMP_LOW)$/;
+  var TIME_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+  var UINT_RE = /^[0-9]+$/;
+
+  function setBatch(pairs){
+    var args = [];
+    for (var i = 0; i < pairs.length; i++) {
+      var k = String(pairs[i][0]);
+      var v = String(pairs[i][1]);
+      var isTime = (k === "SCHEDULE_START" || k === "SCHEDULE_END");
+      if (!ALLOWED_KEY.test(k) || !(isTime ? TIME_RE.test(v) : UINT_RE.test(v))) {
+        return Promise.reject(new Error("非法参数，已拦截"));
+      }
+      args.push(k + "=" + v);
+    }
+    if (!args.length) return Promise.reject(new Error("参数为空"));
+    // 单次往返：写入 + 回读校验 + 唤醒守护 + 直接返回最新状态，省去二次 ksu.exec
+    return run("/system/bin/sh " + SH + " set_status " + args.join(" ")).then(function(out){
+      var t = String(out || "").trim();
+      if (t.indexOf("OK=") !== 0) throw new Error(friendlyErr(t));
+      return parseKV(t);
+    });
+  }
+
+  function setOverride(mode){
+    if (!/^(auto|bypass|full)$/.test(mode)) return Promise.reject(new Error("非法模式"));
+    return run("/system/bin/sh " + SH + " override_status " + mode).then(function(out){
+      var t = String(out || "").trim();
+      if (t.indexOf("OK=") !== 0) throw new Error(friendlyErr(t));
+      return parseKV(t);
+    });
+  }
+
+  /* ---------------- 状态与预设 ---------------- */
   var lastMode = "";
   var lastVer = "";
-  var dirty = { t1:false, t2:false, t3:false, sched:false };
-
-  // 定时时间状态（自绘步进器）
-  var sched = { startH: 23, startM: 0, endH: 7, endM: 0 };
-  var schedMax = { startH: 23, startM: 59, endH: 23, endM: 59 };
+  var dirty = { thr:false, sched:false, temp:false };
+  var sched = { startH:23, startM:0, endH:7, endM:0 };
+  var schedMax = { startH:23, startM:59, endH:23, endM:59 };
 
   function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function parseHHMM(hhmm){
+    var p = String(hhmm || "00:00").split(":");
+    return { h: parseInt(p[0], 10) || 0, m: parseInt(p[1], 10) || 0 };
+  }
   function renderSched(){
     el("schedStartH").textContent = pad2(sched.startH);
     el("schedStartM").textContent = pad2(sched.startM);
     el("schedEndH").textContent = pad2(sched.endH);
     el("schedEndM").textContent = pad2(sched.endM);
   }
-  function parseHHMM(hhmm){
-    var p = String(hhmm || "00:00").split(":");
-    return { h: parseInt(p[0], 10) || 0, m: parseInt(p[1], 10) || 0 };
-  }
-  function stepTime(key, delta){
-    var max = schedMax[key];
-    var v = sched[key] + delta;
-    if (v < 0) v = max; else if (v > max) v = 0;
-    sched[key] = v;
-    dirty.sched = true;
-    renderSched();
-    el("btnSchedSave").hidden = false;
-  }
-  // 步进按钮：单击 ±1，长按连续增减
-  (function(){
-    var holdDelay = null, holdTimer = null;
-    function stop(){ clearTimeout(holdDelay); clearInterval(holdTimer); holdDelay = holdTimer = null; }
-    var btns = document.querySelectorAll(".step-btn");
-    for (var i = 0; i < btns.length; i++) {
-      (function(btn){
-        var k = btn.getAttribute("data-k");
-        var d = parseInt(btn.getAttribute("data-d"), 10);
-        btn.addEventListener("pointerdown", function(e){
-          e.preventDefault();
-          stepTime(k, d);
-          holdDelay = setTimeout(function(){ holdTimer = setInterval(function(){ stepTime(k, d); }, 90); }, 400);
-        });
-        btn.addEventListener("pointerup", stop);
-        btn.addEventListener("pointerleave", stop);
-        btn.addEventListener("pointercancel", stop);
-      })(btns[i]);
-    }
-  })();
 
+  function buildPresets(mode){
+    var box = el("presetChips");
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var list = (mode === "precise")
+      ? [[60,55],[70,65],[80,75],[85,80],[90,85]]
+      : [[80,75],[85,80],[90,85],[95,90]];
+    list.forEach(function(pair){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = pair[0] + "% / " + pair[1] + "%";
+      b.setAttribute("data-hi", pair[0]);
+      b.setAttribute("data-lo", pair[1]);
+      b.addEventListener("click", function(){
+        if (busy) return;
+        el("t1").value = pair[0];
+        el("t2").value = pair[1];
+        el("v1").textContent = pair[0] + "%";
+        el("v2").textContent = pair[1] + "%";
+        dirty.thr = true;
+        el("btnSave").hidden = false;
+        syncPresetHighlight();
+      });
+      box.appendChild(b);
+    });
+    syncPresetHighlight();
+  }
+
+  function syncPresetHighlight(){
+    var hi = parseInt(el("t1").value, 10);
+    var lo = parseInt(el("t2").value, 10);
+    var chips = el("presetChips").querySelectorAll(".chip");
+    for (var i = 0; i < chips.length; i++) {
+      var c = chips[i];
+      var hit = parseInt(c.getAttribute("data-hi"), 10) === hi && parseInt(c.getAttribute("data-lo"), 10) === lo;
+      c.classList.toggle("active", hit);
+    }
+  }
+
+  function plugLabel(type, powered){
+    if (!powered) return "电池";
+    if (type === "ac") return "AC 电源";
+    if (type === "usb") return "USB";
+    if (type === "wireless") return "无线充";
+    if (type === "dc") return "DC 电源";
+    return "外部电源";
+  }
+
+  /* ---------------- 渲染 ---------------- */
   function paint(s){
     var cap = parseInt(s.CAP, 10);
     if (isNaN(cap)) cap = 0;
@@ -527,11 +693,16 @@
     var bar = el("bar");
     bar.style.strokeDashoffset = offset;
 
+    var supported = s.SUPPORTED === "1";
     var enabled = s.ENABLED === "1";
     var effEnabled = s.EFF_ENABLED === "1";
-    var bypass  = String(s.BYPASS) === "1";
-    var alive   = s.DAEMON_ALIVE === "1";
-    var supported = s.SUPPORTED === "1";
+    var bypass = s.BYPASS === "1";
+    var alive = s.DAEMON_ALIVE === "1";
+    var powered = s.POWERED === "1";
+    var thermalPaused = s.THERMAL_PAUSED === "1";
+    var ov = s.OVERRIDE || "auto";
+    var ovCap = parseInt(s.OVERRIDE_CAP, 10) || 0;
+    var mode = s.MODE || "compat";
 
     var ver = String(s.VERSION || "");
     if (ver && ver !== lastVer) {
@@ -539,76 +710,138 @@
       el("verTx").textContent = ver;
     }
 
-    var mode = s.MODE || "compat";
     if (mode !== lastMode) {
       lastMode = mode;
       var floor = (mode === "precise") ? 1 : 80;
       el("t1").min = floor;
-      el("t2").min = 1;
       if (parseInt(el("t1").value, 10) < floor) el("t1").value = floor;
-      el("hint").innerHTML = (mode === "precise")
-        ? '恢复阈值需低于停止阈值，至少相差 5%；否则会在同一电量反复开关。<br>本机型支持 <b>精确模式</b>，停止阈值可设 1–100%。'
-        : '恢复阈值需低于停止阈值，至少相差 5%；否则会在同一电量反复开关。<br>本机型只能走厂商夜间充电（<b>兼容模式</b>），停止阈值最低 <b>80%</b>。';
+      buildPresets(mode);
+      var ctype = s.CTRL_TYPE || "";
+      var preciseTag = (ctype === "smart_chg") ? "精确模式 · MCA" : (ctype === "smart_chg_nav" ? "精确模式 · 智能控充" : "精确模式");
+      el("hint").textContent = (mode === "precise")
+        ? "恢复阈值需低于停止阈值至少 5%。本机型支持「" + preciseTag + "」，1–100% 全部阈值精确停充。"
+        : "恢复阈值需低于停止阈值至少 5%。本机型为「兼容模式」，受厂商硬件限制，停止阈值最低 80%。";
+      el("tempHint").textContent = (mode === "precise")
+        ? "恢复温度须低于暂停温度至少 2°C。精确模式可在任意电量下触发高温停充降温。"
+        : "恢复温度须低于暂停温度至少 2°C。兼容模式受硬件限制，仅电量 ≥80% 时可高温停充。";
       var mb = el("modeBadge");
-      mb.textContent = (mode === "precise") ? "精确模式 · 可设 1-100%" : "兼容模式 · 可设 80-100%";
+      mb.textContent = (mode === "precise") ? "精确 1-100%" : "兼容 80-100%";
       mb.style.display = "";
     }
 
-    // 主状态文案（旁路状态以后端 BYPASS 为准，不再靠充电状态/电流启发式猜）
-    var st, sub, color;
+    // 主状态文案与色系
+    var st, sub, color, bCls = "", bTxt = "已停用";
     var cst = String(s.CHARGE_STATUS || "").toLowerCase();
+    var curUa = parseInt(s.CURRENT, 10);
+    var voltUv = parseInt(s.VOLTAGE, 10);
+    var tempDc = parseInt(s.TEMP, 10);
+    var drainingInBypass = bypass && powered && !isNaN(curUa) && curUa > 200000;
     if (!supported) {
-      st = "机型不支持"; sub = "未找到夜间充电控制节点"; color = "var(--red)";
+      st = "机型不支持"; sub = "未找到夜间充电控制节点"; color = "var(--red)"; bCls = "err"; bTxt = "不支持";
     } else if (!enabled) {
-      st = "模块已停用"; sub = "已关闭，后台进程已退出，充电由系统托管"; color = "#8d95a3";
+      st = "模块已停用"; sub = "后台进程已全部退出，充电由系统托管（零耗电）"; color = "var(--tx2)"; bCls = ""; bTxt = "已停用";
+    } else if (powered && ov === "full") {
+      st = "临时充满中"; sub = "本次充电放开上限至 100%，拔出电源自动恢复旁路"; color = "var(--blue)"; bCls = "blue"; bTxt = "临时充满";
+    } else if (powered && ov === "bypass") {
+      st = "立即旁路中"; sub = "已手动锁定在 " + (ovCap || cap) + "% 暂停充电，拔电后自动恢复"; color = "var(--warn)"; bCls = "warn"; bTxt = "临时旁路";
+    } else if (powered && thermalPaused) {
+      st = "高温保护暂停"; sub = "电池温度达到 " + s.TEMP_HIGH + "°C，已切入旁路降温至 " + s.TEMP_LOW + "°C"; color = "var(--warn)"; bCls = "warn"; bTxt = "高温保护";
     } else if (!effEnabled) {
-      st = "定时暂停中"; sub = "当前不在定时窗口内，恢复正常充电"; color = "#8d95a3";
+      st = "定时暂停中"; sub = "当前不在定时窗口内，正常充电，将在 " + s.SCHEDULE_START + " 精确唤醒"; color = "var(--tx2)"; bCls = ""; bTxt = "定时外";
     } else if (bypass) {
-      st = "旁路供电中"; sub = "已停止充电，设备由适配器直接供电"; color = "var(--acc)";
-    } else if (cst === "discharging") {
-      st = "未充电"; sub = "未连接充电器，电池放电中"; color = "#8d95a3";
+      st = "旁路供电中";
+      sub = drainingInBypass
+        ? "已停止充电（当前电源功率不足，电池少量补电中）"
+        : "已停止向电池充电，设备由适配器直接供电";
+      color = "var(--acc)"; bCls = "on"; bTxt = "旁路中";
+    } else if (!powered || cst === "discharging") {
+      st = "零唤醒待机"; sub = "未连接电源，已撤除全部定时器，插电瞬间响应"; color = "var(--tx2)"; bCls = ""; bTxt = "待机";
     } else if (cst === "full") {
-      st = "已充满"; sub = "电池已充满，设备由适配器供电"; color = "var(--acc)";
+      st = "已充满"; sub = "电池已充满，设备由适配器供电"; color = "var(--acc)"; bCls = "on"; bTxt = "已充满";
     } else {
-      st = "正在充电"; sub = "电量未达停止阈值，正常充电中"; color = "var(--blue)";
+      st = "正在充电"; sub = "电量升至 " + s.ENABLE_THRESHOLD + "% 时将由事件驱动精准停充"; color = "var(--blue)"; bCls = "blue"; bTxt = "充电中";
     }
     el("stateTx").textContent = st;
     el("stateTx").style.color = color;
     el("stateSub").textContent = sub;
     bar.style.stroke = color;
+    el("badge").className = "badge " + bCls;
+    el("badge").textContent = bTxt;
 
-    // 电流 / 温度
-    var i = parseInt(s.CURRENT, 10);
-    if (!isNaN(i)) {
-      el("mI").textContent = (i / 1000).toFixed(0) + " mA";
-      el("mI").style.color = i < 0 ? "var(--blue)" : "var(--tx)";
-    } else { el("mI").textContent = "—"; }
-    var t = parseInt(s.TEMP, 10);
-    el("mT").textContent = isNaN(t) ? "—" : (t / 10).toFixed(1) + " °C";
+    // 遥测四宫格：电流 / 功率（标明充放方向）/ 温度 / 供电+电压
+    if (!isNaN(curUa)) {
+      el("mI").textContent = (curUa / 1000).toFixed(0) + " mA";
+      el("mI").style.color = curUa < -100000 ? "var(--blue)" : (drainingInBypass ? "var(--warn)" : "var(--tx)");
+    } else {
+      el("mI").textContent = "—";
+    }
+    if (!isNaN(curUa) && !isNaN(voltUv) && voltUv > 0) {
+      var watts = (Math.abs(curUa) / 1e6) * (voltUv / 1e6);
+      if (curUa < -50000) {
+        el("mW").textContent = "充 " + watts.toFixed(1) + " W";
+        el("mW").style.color = "var(--blue)";
+      } else if (curUa > 50000) {
+        el("mW").textContent = "放 " + watts.toFixed(1) + " W";
+        el("mW").style.color = drainingInBypass ? "var(--warn)" : "var(--tx)";
+      } else {
+        el("mW").textContent = "0.0 W";
+        el("mW").style.color = bypass ? "var(--acc)" : "var(--tx)";
+      }
+    } else {
+      el("mW").textContent = "—";
+    }
+    if (!isNaN(tempDc) && tempDc !== 0) {
+      var tc = tempDc / 10;
+      el("mT").textContent = tc.toFixed(1) + " °C";
+      el("mT").style.color = tc >= 42 ? "var(--red)" : (tc >= 38 ? "var(--warn)" : "var(--tx)");
+    } else {
+      el("mT").textContent = "—";
+    }
+    var vText = (!isNaN(voltUv) && voltUv > 0) ? ((voltUv / 1e6).toFixed(2) + "V") : "";
+    el("mV").textContent = plugLabel(s.PLUG_TYPE, powered) + (vText ? (" · " + vText) : "");
 
-    // 徽章
-    var bd = el("badge");
-    bd.className = "badge " + (!supported ? "err" : (bypass && effEnabled ? "on" : "off"));
-    bd.textContent = !supported ? "不支持" : (bypass && effEnabled ? "旁路中" : (effEnabled ? "已启用" : "已停用"));
+    // 快捷控制按钮
+    var canQuick = supported && enabled && powered && !busy;
+    el("ovAuto").className = "seg-btn" + (ov === "auto" ? " active" : "");
+    el("ovBypass").className = "seg-btn" + (ov === "bypass" ? " active bypass" : "");
+    el("ovFull").className = "seg-btn" + (ov === "full" ? " active full" : "");
+    el("ovAuto").disabled = busy || !enabled || ov === "auto";
+    el("ovBypass").disabled = !canQuick || (mode === "compat" && cap < 80) || cap <= 15;
+    el("ovFull").disabled = !canQuick;
+    if (!enabled) {
+      el("ovHint").textContent = "启用旁路供电后可使用快捷控制。";
+    } else if (!powered) {
+      el("ovHint").textContent = "未插电：插上电源后可一键触发「立即旁路」或「临时充满」。";
+    } else if (ov === "full") {
+      el("ovHint").textContent = "当前临时充满至 100%，拔出电源或点「自动规则」即恢复旁路。";
+    } else if (ov === "bypass") {
+      el("ovHint").textContent = "已锁定当前电量旁路（≤15% 自动解除保护），拔电即恢复自动规则。";
+    } else if (mode === "compat" && cap < 80) {
+      el("ovHint").textContent = "兼容模式需电量 ≥80% 才可立即旁路；「临时充满」随时可用。";
+    } else {
+      el("ovHint").textContent = "边充边玩可一键「立即旁路」控温；出门前可一键「临时充满」一次。";
+    }
 
     // 开关
     el("swEnable").checked = enabled;
     el("swEnable").disabled = !supported || busy;
 
-    // 阈值滑块
-    if (!dirty.t1) { el("t1").value = s.ENABLE_THRESHOLD; el("v1").textContent = s.ENABLE_THRESHOLD + "%"; }
-    if (!dirty.t2) { el("t2").value = s.DISABLE_THRESHOLD; el("v2").textContent = s.DISABLE_THRESHOLD + "%"; }
-    if (!dirty.t3) { el("t3").value = s.CHECK_INTERVAL; el("v3").textContent = s.CHECK_INTERVAL + " 秒"; }
-    // 有未保存改动才显示对应保存按钮
-    el("btnSave").hidden = !(dirty.t1 || dirty.t2);
-    el("btnSchedSave").hidden = !dirty.sched;
+    // 阈值区
+    el("thrSum").textContent = s.ENABLE_THRESHOLD + "% 停 / " + s.DISABLE_THRESHOLD + "% 充";
+    if (!dirty.thr) {
+      el("t1").value = s.ENABLE_THRESHOLD; el("v1").textContent = s.ENABLE_THRESHOLD + "%";
+      el("t2").value = s.DISABLE_THRESHOLD; el("v2").textContent = s.DISABLE_THRESHOLD + "%";
+      syncPresetHighlight();
+    }
+    el("btnSave").hidden = !dirty.thr;
 
-    // 定时旁路（依赖主开关：主开关关时禁用）
+    // 定时区
     var schedOn = s.SCHEDULE_ENABLED === "1";
     el("swSched").checked = schedOn;
     el("swSched").disabled = busy || !enabled;
     el("schedStartBox").classList.toggle("off", !schedOn || !enabled || busy);
     el("schedEndBox").classList.toggle("off", !schedOn || !enabled || busy);
+    el("schedSum").textContent = (s.SCHEDULE_START || "23:00") + " ~ " + (s.SCHEDULE_END || "07:00");
     if (!dirty.sched) {
       var stt = parseHHMM(s.SCHEDULE_START || "23:00");
       var enn = parseHHMM(s.SCHEDULE_END || "07:00");
@@ -616,27 +849,44 @@
       sched.endH = enn.h; sched.endM = enn.m;
       renderSched();
     }
+    el("btnSchedSave").hidden = !dirty.sched;
     if (!enabled) {
       el("schedHint").textContent = "请先开启上方「启用旁路供电」";
     } else if (schedOn) {
       el("schedHint").textContent = (s.SCHEDULE_ACTIVE === "1")
-        ? "当前在定时内，旁路生效"
-        : "当前在定时外，恢复正常充电";
+        ? "当前在定时窗口内，到达 " + s.SCHEDULE_END + " 将精确恢复正常充电"
+        : "当前在定时窗口外，到达 " + s.SCHEDULE_START + " 将精确启动旁路";
     } else {
       el("schedHint").textContent = "定时关闭，全天启用旁路";
     }
 
+    // 高温保护区
+    var tempOn = s.TEMP_PROTECT === "1";
+    el("swTemp").checked = tempOn;
+    el("swTemp").disabled = busy || !enabled;
+    el("tempSum").textContent = "≥" + s.TEMP_HIGH + "°C 停 / ≤" + s.TEMP_LOW + "°C 充";
+    if (!dirty.temp) {
+      el("thHi").value = s.TEMP_HIGH; el("vThHi").textContent = s.TEMP_HIGH + " °C";
+      el("thLo").value = s.TEMP_LOW; el("vThLo").textContent = s.TEMP_LOW + " °C";
+    }
+    el("btnTempSave").hidden = !dirty.temp;
+
     // 底栏
-    el("nodePath").textContent = s.NODE || "";
-    el("daemonLine").textContent = alive
-      ? ("守护进程运行中 · PID " + s.DAEMON_PID)
-      : (enabled ? "守护进程未运行" : "模块已关闭 · 进程已退出");
-    // 模块关闭时进程已全部退出，不再显示「启动守护进程」卡片
-    el("daemonCard").style.display = (!alive && enabled) ? "block" : "none";
+    el("nodePath").textContent = s.NODE || "—";
+    if (!enabled) {
+      el("daemonLine").textContent = "模块已关闭 · 零后台进程";
+    } else if (alive) {
+      var engText = (s.ENGINE_MODE === "degraded") ? "自动兜底模式（logd 异常）" : "事件驱动 · 零轮询";
+      el("daemonLine").textContent = engText + " · PID " + s.DAEMON_PID;
+    } else {
+      el("daemonLine").textContent = "守护进程未运行";
+    }
+    el("daemonCard").style.display = (!alive && enabled && supported) ? "block" : "none";
 
     state = s;
   }
 
+  /* ---------------- 轮询状态（仅页面前台可见时） ---------------- */
   var reqSeq = 0;
   function refresh(){
     if (busy) return;
@@ -646,7 +896,7 @@
         if (busy || tok !== reqSeq) return;
         var s = parseKV(txt);
         if (s.SUPPORTED === undefined) {
-          throw new Error("状态数据不完整，原始输出：" + String(txt || "(空)").slice(0, 240));
+          throw new Error("状态返回格式异常：" + String(txt || "(空)").slice(0, 200));
         }
         el("errbox").style.display = "none";
         paint(s);
@@ -657,9 +907,8 @@
         el("stateTx").textContent = "读取失败";
         el("stateTx").style.color = "var(--red)";
         el("stateSub").textContent = "无法与底层通信";
-        var b = el("errbox");
-        b.textContent = e.message;
-        b.style.display = "block";
+        el("errbox").textContent = e.message;
+        el("errbox").style.display = "block";
         paintBridge();
       });
   }
@@ -667,177 +916,211 @@
   function refreshLog(){
     run("/system/bin/sh " + SH + " log")
       .then(function(txt){
-        var t = String(txt || "").replace(/^\s*LOG=/, "");
-        t = t.replace(/\\n/g, "\n").trim();
+        var t = String(txt || "").replace(/^\s*LOG=/, "").replace(/\\n/g, "\n").trim();
         el("log").textContent = t || "(暂无日志)";
-        // 处于跟随状态时，日志更新后仍然停最新一条
         if (logOpen && logAuto) logScrollEnd();
       })
       .catch(function(){ el("log").textContent = "(读取失败)"; });
   }
 
-  /* ---------------- 操作 ---------------- */
-  function setKey(k, v){
-    // 命令注入防线：k/v 是拼进 shell 命令字符串的，ksu.exec 会经 shell 解析。
-    // 后端 set_key 的白名单挡不住 shell 先按分号/空格分词
-    // （"1; reboot" 到达后端时只剩 "set ENABLED 1"，reboot 已被 shell 以 root 执行）。
-    // 因此这里先做与后端一致的校验，不合法直接拒绝，不发起任何 exec。
-    var okKey = /^(ENABLED|ENABLE_THRESHOLD|DISABLE_THRESHOLD|CHECK_INTERVAL|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END)$/.test(k);
-    var isTime = (k === "SCHEDULE_START" || k === "SCHEDULE_END");
-    var sv = String(v);
-    var okVal = isTime ? /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(sv) : /^[0-9]+$/.test(sv);
-    if (!okKey || !okVal) {
-      return Promise.reject(new Error("非法参数，已拦截（未执行任何命令）"));
+  /* ---------------- 互斥操作包装 ---------------- */
+  var LOCK_IDS = ["swEnable","swSched","swTemp","t1","t2","thHi","thLo","btnSave","btnSchedSave","btnTempSave","btnStart","ovAuto","ovBypass","ovFull"];
+  function setControlsDisabled(flag){
+    for (var i = 0; i < LOCK_IDS.length; i++) {
+      var n = el(LOCK_IDS[i]);
+      if (n) n.disabled = flag;
     }
-    return run("/system/bin/sh " + SH + " set " + k + " " + v).then(function(out){
-      var t = String(out || "").trim();
-      if (t.indexOf("OK=") !== 0) throw new Error(t || "设置未生效");
-      return t;
-    });
   }
 
-  var opTimer = null;
-  function opMsg(text, ok){
-    var n = el("opMsg");
-    if (opTimer) { clearTimeout(opTimer); opTimer = null; }
-    if (!text) { n.className = "opmsg"; n.textContent = ""; return; }
-    n.className = "opmsg " + (ok ? "ok" : "bad");
-    n.textContent = text;
-    opTimer = setTimeout(function(){ n.className = "opmsg"; n.textContent = ""; }, 5000);
-  }
-
-  function withBusy(fn){
+  function withBusy(fn, followRefreshMs){
     if (busy) return;
     busy = true;
-    opMsg("");
-    el("swEnable").disabled = true;
-    el("swSched").disabled = true;
-    el("t1").disabled = true;
-    el("t2").disabled = true;
-    el("t3").disabled = true;
-    // 操作期间禁用所有按钮，防止连点排队多个保存导致卡死
-    el("btnSave").disabled = true;
-    el("btnSchedSave").disabled = true;
-    el("btnStart").disabled = true;
+    setControlsDisabled(true);
     Promise.resolve()
       .then(fn)
-      .catch(function(e){ opMsg("操作失败：" + e.message, false); })
+      .catch(function(e){ opMsg("操作失败：" + friendlyErr(e && e.message), false); })
       .then(function(){
         busy = false;
-        el("t1").disabled = false;
-        el("t2").disabled = false;
-        el("t3").disabled = false;
-        el("btnSave").disabled = false;
-        el("btnSchedSave").disabled = false;
-        el("btnStart").disabled = false;
-        setTimeout(function(){ refresh(); refreshLog(); }, 700);
+        setControlsDisabled(false);
+        if (state) paint(state);
+        if (followRefreshMs) {
+          setTimeout(function(){ refresh(); if (logOpen) refreshLog(); }, followRefreshMs);
+        } else if (logOpen) {
+          setTimeout(refreshLog, 250);
+        }
       });
   }
 
-  /* ---------------- 事件绑定 ---------------- */
+  /* ---------------- 交互绑定 ---------------- */
   el("swEnable").addEventListener("change", function(){
     var on = this.checked;
     withBusy(function(){
-      if (on) opMsg("正在打开并拉起守护进程", true);
-      return setKey("ENABLED", on ? "1" : "0").then(function(){
-        opMsg(on ? "已启用旁路供电" : "已停用，后台进程已退出，充电由系统托管", true);
+      if (on) opMsg("正在打开并拉起事件驱动守护进程…", true);
+      return setBatch([["ENABLED", on ? "1" : "0"]]).then(function(s){
+        if (s.SUPPORTED !== undefined) paint(s);
+        opMsg(on ? "已启用旁路供电（事件驱动零轮询）" : "已停用，后台进程已退出，充电由系统托管", true);
       });
+    }, 350);
+  });
+
+  ["ovAuto","ovBypass","ovFull"].forEach(function(id){
+    el(id).addEventListener("click", function(){
+      var ov = this.getAttribute("data-ov");
+      withBusy(function(){
+        return setOverride(ov).then(function(s){
+          if (s.SUPPORTED !== undefined) paint(s);
+          if (ov === "full") opMsg("已开启临时充满：本次将充至 100%，拔电自动恢复", true);
+          else if (ov === "bypass") opMsg("已开启立即旁路：当前电量暂停充电，拔电自动恢复", true);
+          else opMsg("已恢复自动旁路规则", true);
+        });
+      }, 350);
     });
   });
 
-  function bindSlider(id, labelId, fmt){
-    var s = el(id);
-    s.addEventListener("input", function(){
-      dirty[id] = true;
-      el(labelId).textContent = fmt(this.value);
-      // 阈值改动后才显示保存按钮；巡检间隔是改完立即生效，不需要按钮
-      if (id === "t1" || id === "t2") el("btnSave").hidden = false;
-    });
+  function updateSliderView(id){
+    var v = el(id).value;
+    if (id === "t1") { el("v1").textContent = v + "%"; dirty.thr = true; el("btnSave").hidden = false; syncPresetHighlight(); }
+    else if (id === "t2") { el("v2").textContent = v + "%"; dirty.thr = true; el("btnSave").hidden = false; syncPresetHighlight(); }
+    else if (id === "thHi") { el("vThHi").textContent = v + " °C"; dirty.temp = true; el("btnTempSave").hidden = false; }
+    else if (id === "thLo") { el("vThLo").textContent = v + " °C"; dirty.temp = true; el("btnTempSave").hidden = false; }
   }
-  bindSlider("t1", "v1", function(v){ return v + "%"; });
-  bindSlider("t2", "v2", function(v){ return v + "%"; });
-  bindSlider("t3", "v3", function(v){ return v + " 秒"; });
+
+  ["t1","t2","thHi","thLo"].forEach(function(id){
+    el(id).addEventListener("input", function(){ updateSliderView(id); });
+  });
+
+  // 微调 ±1 按钮
+  var stepBtns = document.querySelectorAll(".mini-btn[data-step]");
+  for (var i = 0; i < stepBtns.length; i++) {
+    (function(btn){
+      btn.addEventListener("click", function(){
+        if (busy) return;
+        var tid = btn.getAttribute("data-step");
+        var d = parseInt(btn.getAttribute("data-d"), 10);
+        var inp = el(tid);
+        var nv = parseInt(inp.value, 10) + d;
+        var mn = parseInt(inp.min, 10), mx = parseInt(inp.max, 10);
+        if (nv < mn) nv = mn;
+        if (nv > mx) nv = mx;
+        inp.value = nv;
+        updateSliderView(tid);
+      });
+    })(stepBtns[i]);
+  }
 
   el("btnSave").addEventListener("click", function(){
     var t1 = parseInt(el("t1").value, 10);
     var t2 = parseInt(el("t2").value, 10);
-    if (t2 >= t1) { opMsg("提示：憨憨，恢复充电阈值比停止充电阈值还要高永远都不会充电喔~", false); return; }
+    if (t2 >= t1) { opMsg("提示：恢复充电阈值不能高于或等于停止充电阈值，否则永远不会充电喔~", false); return; }
     if (t1 - t2 < 5) { opMsg("未保存：两个阈值至少相差 5%（当前相差 " + (t1 - t2) + "%）", false); return; }
     withBusy(function(){
-      return setKey("ENABLE_THRESHOLD", t1)
-        .then(function(){ return setKey("DISABLE_THRESHOLD", t2); })
-        .then(function(){ return run("/system/bin/sh " + SH + " status"); })
-        .then(function(txt){
-          var s = parseKV(txt);
-          dirty.t1 = dirty.t2 = false;
-          paint(s);
-          opMsg("已保存并回读确认：停止 " + s.ENABLE_THRESHOLD + "% / 恢复 " + s.DISABLE_THRESHOLD + "%", true);
+      return setBatch([["ENABLE_THRESHOLD", t1], ["DISABLE_THRESHOLD", t2]])
+        .then(function(s){
+          dirty.thr = false;
+          if (s.SUPPORTED !== undefined) paint(s);
+          opMsg("已保存并即时生效：停止 " + s.ENABLE_THRESHOLD + "% / 恢复 " + s.DISABLE_THRESHOLD + "%", true);
         });
-    });
+    }, 350);
   });
 
-  // 巡检间隔不需要保存按钮：松手即写配置，守护进程收到 USR1 后立即按新间隔运行
-  el("t3").addEventListener("change", function(){
-    var v = parseInt(this.value, 10);
-    withBusy(function(){
-      return setKey("CHECK_INTERVAL", v)
-        .then(function(){ return run("/system/bin/sh " + SH + " status"); })
-        .then(function(txt){
-          var s = parseKV(txt);
-          dirty.t3 = false;
-          paint(s);
-          opMsg("巡检间隔已保存并生效：" + s.CHECK_INTERVAL + " 秒", true);
-        })
-        .catch(function(e){
-          dirty.t3 = false;
-          throw e;
+  // 时间步进器：单击 ±1，长按连续调整
+  function stepTime(key, delta){
+    var max = schedMax[key];
+    var v = sched[key] + delta;
+    if (v < 0) v = max; else if (v > max) v = 0;
+    sched[key] = v;
+    dirty.sched = true;
+    renderSched();
+    el("btnSchedSave").hidden = false;
+  }
+  (function(){
+    var holdDelay = null, holdTimer = null;
+    function stop(){ clearTimeout(holdDelay); clearInterval(holdTimer); holdDelay = holdTimer = null; }
+    var btns = document.querySelectorAll(".step-btn");
+    for (var j = 0; j < btns.length; j++) {
+      (function(btn){
+        var k = btn.getAttribute("data-k");
+        var d = parseInt(btn.getAttribute("data-d"), 10);
+        btn.addEventListener("pointerdown", function(e){
+          e.preventDefault();
+          stepTime(k, d);
+          holdDelay = setTimeout(function(){ holdTimer = setInterval(function(){ stepTime(k, d); }, 85); }, 380);
         });
-    });
-  });
+        btn.addEventListener("pointerup", stop);
+        btn.addEventListener("pointerleave", stop);
+        btn.addEventListener("pointercancel", stop);
+      })(btns[j]);
+    }
+  })();
 
   el("swSched").addEventListener("change", function(){
     var on = this.checked;
     withBusy(function(){
-      return setKey("SCHEDULE_ENABLED", on ? "1" : "0").then(function(){
-        opMsg(on ? "已开启定时旁路" : "已关闭定时，全天启用旁路", true);
+      return setBatch([["SCHEDULE_ENABLED", on ? "1" : "0"]]).then(function(s){
+        if (s.SUPPORTED !== undefined) paint(s);
+        opMsg(on ? "已开启定时旁路（窗口边界精确唤醒）" : "已关闭定时，全天启用旁路", true);
       });
-    });
+    }, 350);
   });
 
   el("btnSchedSave").addEventListener("click", function(){
     var st = pad2(sched.startH) + ":" + pad2(sched.startM);
     var en = pad2(sched.endH) + ":" + pad2(sched.endM);
+    if (st === en) { opMsg("未保存：开始时间与结束时间不能相同", false); return; }
     withBusy(function(){
-      return setKey("SCHEDULE_START", st)
-        .then(function(){ return setKey("SCHEDULE_END", en); })
-        .then(function(){ return run("/system/bin/sh " + SH + " status"); })
-        .then(function(txt){
-          var s = parseKV(txt);
+      return setBatch([["SCHEDULE_START", st], ["SCHEDULE_END", en]])
+        .then(function(s){
           dirty.sched = false;
-          paint(s);
-          opMsg("已保存定时：" + st + " ~ " + en, true);
+          if (s.SUPPORTED !== undefined) paint(s);
+          opMsg("已保存定时窗口：" + st + " ~ " + en, true);
         });
-    });
+    }, 350);
   });
 
-  /* ---------------- 折叠区（阈值 / 定时） ---------------- */
-  function bindCollapse(headId, bodyId, arrowId, open){
-    var body = el(bodyId), arrow = el(arrowId);
-    function apply(o){
-      body.hidden = !o;
-      arrow.textContent = o ? "▾" : "▸";
-    }
-    apply(!!open);
-    el(headId).addEventListener("click", function(){ apply(body.hidden); });
-  }
-  bindCollapse("thrHead", "thrBody", "thrArrow", false);
-  bindCollapse("schedHead", "schedBody", "schedArrow", false);
+  el("swTemp").addEventListener("change", function(){
+    var on = this.checked;
+    withBusy(function(){
+      return setBatch([["TEMP_PROTECT", on ? "1" : "0"]]).then(function(s){
+        if (s.SUPPORTED !== undefined) paint(s);
+        opMsg(on ? "已开启高温暂停充电保护" : "已关闭高温保护", true);
+      });
+    }, 350);
+  });
 
-  /* ---------------- 日志折叠与自动跟随 ---------------- */
+  el("btnTempSave").addEventListener("click", function(){
+    var hi = parseInt(el("thHi").value, 10);
+    var lo = parseInt(el("thLo").value, 10);
+    if (lo >= hi || hi - lo < 2) { opMsg("未保存：恢复温度须低于暂停温度至少 2°C", false); return; }
+    withBusy(function(){
+      return setBatch([["TEMP_HIGH", hi], ["TEMP_LOW", lo]])
+        .then(function(s){
+          dirty.temp = false;
+          if (s.SUPPORTED !== undefined) paint(s);
+          opMsg("已保存高温保护：≥" + s.TEMP_HIGH + "°C 暂停 / ≤" + s.TEMP_LOW + "°C 恢复", true);
+        });
+    }, 350);
+  });
+
+  /* ---------------- 折叠菜单（默认全部收起） ---------------- */
+  function bindCollapse(headId, bodyId, arrowId){
+    var body = el(bodyId), arrow = el(arrowId);
+    body.hidden = true;
+    arrow.textContent = "▸";
+    el(headId).addEventListener("click", function(){
+      var nextOpen = body.hidden;
+      body.hidden = !nextOpen;
+      arrow.textContent = nextOpen ? "▾" : "▸";
+    });
+  }
+  bindCollapse("thrHead", "thrBody", "thrArrow");
+  bindCollapse("schedHead", "schedBody", "schedArrow");
+  bindCollapse("tempHead", "tempBody", "tempArrow");
+
+  /* ---------------- 日志折叠与自动跟随（停手 35 秒恢复） ---------------- */
   var logOpen = false;
-  var logAuto = true;          // 是否自动跳到最新一条
+  var logAuto = true;
   var logIdleTimer = null;
-  var LOG_IDLE_MS = 35000;     // 手动翻日志后，停手 35 秒恢复自动跟随
+  var LOG_IDLE_MS = 35000;
 
   function logAtEnd(){
     var n = el("log");
@@ -847,21 +1130,26 @@
     var n = el("log");
     n.scrollTop = n.scrollHeight;
   }
+  function paintLogFollow(){
+    el("logFollowTag").textContent = logAuto ? "自动跟随最新" : "已暂停跟随（35秒后恢复）";
+  }
   function logResumeAuto(){
     logAuto = true;
+    paintLogFollow();
     if (logIdleTimer) { clearTimeout(logIdleTimer); logIdleTimer = null; }
   }
   function logPauseAuto(){
     logAuto = false;
+    paintLogFollow();
     if (logIdleTimer) clearTimeout(logIdleTimer);
     logIdleTimer = setTimeout(function(){
       logIdleTimer = null;
       logAuto = true;
+      paintLogFollow();
       logScrollEnd();
     }, LOG_IDLE_MS);
   }
 
-  // 手动翻动：离开底部即暂停跟随并重新计时；滑回底部立即恢复跟随
   el("log").addEventListener("scroll", function(){
     if (!logOpen) return;
     if (logAtEnd()) logResumeAuto();
@@ -870,51 +1158,70 @@
 
   el("logHead").addEventListener("click", function(){
     logOpen = !logOpen;
-    el("log").hidden = !logOpen;
+    el("logBody").hidden = !logOpen;
     el("logArrow").textContent = logOpen ? "▾" : "▸";
     if (logOpen) {
       logResumeAuto();
-      logScrollEnd();     // 展开立即跳到当前最后一条
-      refreshLog();       // 刷新回来后再跳一次
+      logScrollEnd();
+      refreshLog();
     } else if (logIdleTimer) {
       clearTimeout(logIdleTimer);
       logIdleTimer = null;
     }
   });
 
-  el("btnStart").addEventListener("click", function(){
+  el("btnLogRefresh").addEventListener("click", function(){ refreshLog(); });
+  el("btnLogClear").addEventListener("click", function(){
     withBusy(function(){
-      return run("/system/bin/sh " + SH + " start").then(function(){ toast("已启动守护进程"); });
+      return run("/system/bin/sh " + SH + " clear_log").then(function(){
+        opMsg("日志已清空", true);
+        refreshLog();
+      });
     });
   });
 
-  /* ---------------- 启动 ---------------- */
+  el("btnStart").addEventListener("click", function(){
+    withBusy(function(){
+      opMsg("正在拉起事件驱动守护进程…", true);
+      return run("/system/bin/sh " + SH + " start").then(function(){
+        opMsg("守护进程已启动", true);
+      });
+    }, 350);
+  });
+
+  /* ---------------- 生命周期 ---------------- */
   if (!hasKsu()) {
     el("errbox").style.display = "block";
-    el("errbox").textContent = "未检测到 KernelSU WebUI 接口。请用 KsuWebUI 打开本页面，直接在浏览器中访问无法控制系统。";
+    el("errbox").textContent = "未检测到 KernelSU WebUI 接口。请在 KernelSU / SukiSU / MMRL 管理器中打开本页面。";
   }
 
-  // 打开页面时唤醒守护进程立刻裁决一次（平时空闲它会长睡省电）。
-  // status 本身即时读 sysfs，先刷一次保证首屏有数；wake 后再刷一次拿裁决后的状态。
   function wakeDaemon(){
     run("/system/bin/sh " + SH + " wake")
-      .then(function(){ setTimeout(refresh, 700); })
+      .then(function(){ setTimeout(refresh, 500); })
       .catch(function(){});
+  }
+
+  function startTimers(){
+    if (!pollTimer) pollTimer = setInterval(refresh, 3000);
+    if (!logTimer) logTimer = setInterval(function(){ if (logOpen) refreshLog(); }, 10000);
+  }
+  function stopTimers(){
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (logTimer) { clearInterval(logTimer); logTimer = null; }
   }
 
   refresh();
   wakeDaemon();
-  timer = setInterval(function(){ refresh(); }, 3000);
-  setInterval(function(){ if (logOpen) refreshLog(); }, 12000);
+  startTimers();
 
   document.addEventListener("visibilitychange", function(){
     if (document.hidden) {
-      clearInterval(timer); timer = null;
-    } else if (!timer) {
+      stopTimers();
+    } else {
       refresh();
       wakeDaemon();
       if (logOpen) refreshLog();
-      timer = setInterval(function(){ refresh(); }, 3000);
+      startTimers();
     }
   });
 })();

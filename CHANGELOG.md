@@ -1,5 +1,67 @@
 # 更新日志
 
+## v11.0.5（2026-12-18 · 重大突破：解锁 Redmi K80 至尊版等天玑 MTK 机型 1-100% 精确模式）
+
+- **重大突破：新增小米天玑 / 非 MCA 平台 `smart_chg` bit1 精确模式（1–100%）** —— 基于 **Redmi K80 至尊版（`dali` / MT6991）** 真机内核 `dmesg` 实测定位：
+  - 天玑 `mtk_charger_framework` + `mt6379_battery` 的 `battery/smart_chg` 节点同样采用小米 32 位控制字协议，其中 bit4（`0x10`）仅限 ≥80%，而 **bit1（`0x02` = `navigation`）** 在任意电量（实测 29%）写入 `(目标电量 << 16) | 3` 即可触发内核 `pinfo->smart_soclmt_trig=1` / `smart_soclmt=1` 精确停充，写入 `2` 仅清除 bit1 恢复充电（完整保留 `0x30440` 等其他系统标志位）；
+  - 同步鉴别 `battery/input_suspend=1` 在天玑平台会切断 VBUS（`usb=0`、变耗电池），继续坚持安全红线绝不触碰；
+  - 现形成 **四级自动适配链**：`soc_limit`（高通新旗舰）→ `smart_chg` bit4（玄戒 O1 等 Surge MCA）→ `smart_chg` bit1（Redmi K80U 等天玑 MTK / 通用 `battery/smart_chg`）→ `smart_night` / `night_charging`（老机型 80% 兼容模式）。
+- **优化**：`read_battery()` 增加 `usb/real_type` 兜底识别（修复天玑机型 `usb/type=Unknown` 时插快充头被标成普通 USB 的显示）；`restore_nodes()` / `uninstall.sh` / `tools/reset.sh` 同步覆盖 bit1（写 `2`）安全还原。
+
+## v11.0.4（2026-12-17 · 彻底修复管理器热装/WebUI 启动后被系统墓碑冻结守护的严重 Bug）
+
+- **严重修复（HyperOS / Android 应用冻结器连带冻死守护）**：当用户从 SukiSU / KernelSU / APatch / Magisk 管理器 App 界面直接热升级，或在 WebUI 中重启/重开总开关时，新拉起的 `supervise.sh` / `bypassd.sh` / `logcat` 会继承管理器 App 的 cgroup（如 `0::/apps/uid_10431/pid_xxxxx`、`memory:/mimd/uid_10431`）；管理器 App 退到后台被系统 `cgroup.freeze=1`（墓碑/应用冻结器）冻结时，整棵守护进程树会被连带卡死在 `do_freezer_trap`，导致插电超过阈值仍持续充电。
+- **全链路 cgroup 逃逸 + 独立会话隔离**：
+  - 新增 `escape_cgroup()`（纯内建写盘，0 fork）：`supervise.sh` 与 `bypassd.sh` 启动瞬间即将自身迁出宿主应用 cgroup 至内核根 cgroup（`/sys/fs/cgroup`、`/dev/memcg`、`/dev/cpuctl`、`/dev/cpuset`、`/dev/blkio`、`/dev/freezer` 等，与 `init` 同级），并写入 `oom_score_adj=-900` 防 `lmkd` 误杀；
+  - `start_all_services()` 改为 `setsid` 独立会话启动，彻底脱离宿主管理器进程组；
+  - `webui.sh status` 增加零 fork 冻结自愈兜底：一旦检测到守护 `wchan` 落入 `freezer/refrigerator`，当场迁出整棵进程树并派发 `EVT:WAKE` 立即恢复。
+
+## v11.0.3（2026-12-17 · 全链路零 fork 极速性能优化）
+
+- **配置解析重写为纯内建参数展开（0 fork）**：淘汰 `load_config()` 每行调用 `printf | tr` 的 ~45 次进程派生，与 `save_config()` 9 次子 shell 注释拼接，实机耗时从 **2,340 ms 降至个位数毫秒**
+- **遥测读取与定时计算全内建化（0 fork）**：新增 `read_fast` / `compute_bypass_fast` / `read_override_fast` 与内联 `in_schedule`，消除 `read_battery()` 10+ 次 subshell 与 `sed`/`id` 调用
+- **零 fork 守护 PID 核验与硬件探测缓存**：`daemon_pid_fast` 采用 POSIX 内建 `-ef` 校验 `/proc/<pid>/fd/3` 与 `event.fifo` 的精确 inode，零外部命令；新增 `state/hw.cache` 免除每次 `stat` 探测；`send_event` 改为同进程 `O_RDWR` 直写 FIFO
+- **WebUI 保存改为单次往返（`set_status` / `override_status`）**：点击保存阈值/定时/温度或切换快捷模式时，在同一次 `ksu.exec` 中完成写入、校验、唤醒守护并返回最新状态，省去二次 `status` 调用，点击即刻响应
+
+## v11.0.2（2026-12-16 · 解锁玄戒 O1 等 Surge MCA 机型 1-100% 精确模式 + 修复 toybox tr 死循环）
+
+- **重大突破：新增 Surge MCA `smart_chg` 精确模式（1–100%）** —— 通过逆向分析平板内核 `mca_smart_charge.ko` 并实机验证，没有 `soc_limit` 文件但具备 Surge MCA 架构的机型（如 **小米平板 7 Ultra / 玄戒 O1**），可通过 `smart_charge/smart_chg` 的 `smart_endurance`（bit4 `0x10`）指令直接驱动内核官方 `soc_limit` 旁路路径：写入 `(目标电量 << 16) | 17` 精确停充，写入 `16` 解除上限恢复充电（不干扰其他系统标志位）。平板现已从 80% 兼容模式升级为 **1–100% 精确模式**，并完整解锁任意电量「立即旁路」与全电量「高温暂停保护」
+- **严重修复（沿用自旧版的 Android toybox `tr` 100% CPU 死循环）**：旧版 `tr '\0' ' ' < /proc/$pid/cmdline` 在目标进程恰好退出时，内核 `read()` 返回 `-ESRCH (-1)` 会触发 Android toybox `tr` 陷入死循环卡死 `webui.sh stop` / 升级脚本。现改为 `cat /proc/$pid/cmdline | tr '\0' ' '` 彻底规避
+- **修复**：守护进程首次裁决同步初始插拔态，避免 `logcat -T 1` 回放历史事件触发一条多余的「检测到拔出电源」日志；热升级时一并清理旧版模块目录内残留的 `bypass.log` / `webui.log`；`start_all_services` 启动看护时显式关闭多余文件描述符
+- **WebUI 调整**：顶部标题下方副标题精简为 `作者：爱哭的小女孩龍 v版本号`
+
+## v11.0.1（2026-12-16 · 真机实测即时修复）
+
+- **修复（兼容模式双电芯平板误显「正在充电」）**：旧版判定旁路时对 `current_now` 取了绝对值且忽略 `charge_type=N/A`。当平板插在弱电源（如电脑 `USB_CDP`）上开屏负载超过供电能力时，电池补电放电超过 `+500mA`（8.5V 双电芯约 `4.24W`）会被误判为「仍在充电 >0.5A」，导致状态由「旁路中」跳成「正在充电」。现改为严格带符号判定（`current_now < -500000` 且 `charge_type` 非 `N/A`/`None` 才视为仍在充电），同时把 `USB_CDP` 正确归类为 `USB`
+- **优化（WebUI 充放方向直观显示）**：实时功率改为明确标注 `充 X.X W` / `放 X.X W` / `0.0 W`；旁路中遇弱电源电池补电时提示「已停止充电（当前电源功率不足，电池少量补电中）」
+- **修复（立即旁路退出后卡滞回区不恢复充电）**：例如阈值 68/62、电量 63% 时先点「立即旁路」再点「自动规则」，此前因未清空滞回记忆导致 63% 仍被锁在停充状态；现离开临时覆盖模式自动清空滞回记忆并立即按当前电量重算
+
+## v11.0.0（2026-12-15 · 全面架构重构）
+
+### 架构与省电革命（彻底告别轮询与多进程屎山）
+- **移除巡检间隔（`CHECK_INTERVAL`）**：不再需要手动权衡「响应速度 vs 耗电」
+- **统一事件驱动守护进程（`bypassd.sh`）**：以单个 FIFO 事件多路复用循环替代旧版 `auto_bypass.sh` + `watch.sh` + `sleep` 查杀链条，同时监听 Android `logcat -b events` 的 `battery_level`（每 1% 电量变化）与 `battery_status`（插拔/充电状态变化），做到插拔与到达阈值毫秒级响应、零过冲
+- **零轮询进程看护（`supervise.sh`）**：彻底淘汰旧版每 5 秒轮询一次（每天 17,280 次无效唤醒）的 `sleep 5` 循环，直接阻塞在内核 `wait` 上，守护存活期间 **0 CPU、0 唤醒**，崩溃瞬间自愈
+- **未插电零唤醒待机**：拔出电源后自动恢复充电节点并撤除全部定时器，未插电状态下系统级 0 定时唤醒；仅在插电（市电供电）时按需挂低频安全守卫与精确的定时边界定时器
+- **自动降级兜底**：若精简 ROM 关闭了 `logd` 导致事件流不可用，自动切入兜底模式并在 WebUI 标注，待 `logd` 恢复后自动切回零轮询模式
+
+### 新增实用功能
+- **快捷覆盖模式（拔电自动复原）**：
+  - **立即旁路**：边充边玩时一键在当前电量立即暂停充电控温（精确模式任意电量可用，自带 ≤15% 低电量安全解除保护），拔电自动恢复原规则
+  - **临时充满**：出门前一键临时充至 100%，不改动原有阈值配置，拔电自动恢复原规则
+- **高温暂停充电保护（可选）**：支持自定义高温暂停/恢复温度（带 ≥2°C 滞回），电池过热自动切入旁路降温，回落后恢复充电
+- **WebUI 全面升级**：新增实时充放功率（W）、电池电压（V）与供电类型遥测；新增阈值快捷预设芯片与 ±1 微调步进按钮；支持日志手动刷新与一键清空；保留全部折叠区默认收起、1.5rem 大箭头、保存按钮按需显示与日志 35 秒自动跟随体验
+
+### 安全与稳定性彻底加固
+- **彻底消灭配置 `source` 注入风险**：配置改存 `/data/adb/bypass_charger/config.conf`（权限 `0644`），全程纯 `read` 解析，永不执行文件内任何 shell 代码；保存改为原子写（`tmp + mv`）+ 批量多键原子更新（消除先后写两键的中间态竞态）
+- **运行态移出模块目录**：锁文件、PID、事件 FIFO、日志统一收敛至 `/data/adb/bypass_charger/run/`，彻底解决模块升级替换目录冲掉锁文件导致双实例互抢的问题
+- **修复定时边界 off-by-one**：改为严格半开区间 `[START, END)`，例如 `23:00 ~ 07:00` 在 `07:00:00` 整点精确恢复充电（不再多拖 1 分钟到 `07:01`），并拦截开始=结束的无效配置
+- **单一事实来源（`lib/common.sh`）**：统一节点探测、`stat -c '%A'` 可写校验、非阻塞 `flock -n` 串行写、配置兜底与进程安全查杀逻辑，消除各脚本逻辑漂移
+- **无缝热升级兼容**：支持直接覆盖旧版 v10.x 安装，自动迁移 `config.sh` 配置、清理旧版 `auto_bypass.sh` / `watch.sh` 进程与废弃文件，无需重启设备（兼容临时 root 平板）
+- **新增自动化测试套件（`tests/run_tests.sh`）** 与 **构建 CRLF 自动拦截**：每次打包前可完整回归安全防线、状态机、事件流与 WebUI 协议
+
+---
+
 ## v10.3.8（2026-12-14）
 
 - 新增：**安装时机型硬检测** —— 探测不到充电控制节点、节点读不出值、或节点不可写时直接中止安装并清理模块目录，不再出现「装上了却完全用不了」；安装日志会打印自助排查命令与反馈方式

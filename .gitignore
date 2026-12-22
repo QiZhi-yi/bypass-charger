@@ -1,20 +1,11 @@
-# 构建产物（dist/ 只提交 README，zip 不入库，可从 tag 重新构建）
+# 构建产物
+dist/*.zip
 *.zip
 
-# 运行时生成
-config.sh
-config.sh.bak
-config.sh.old*
-bypass.log
-daemon.pid
-node.path
-.lock/
-stage/
-
-# 系统垃圾
+# 运行与测试临时文件
+*.log
+*.tmp
 .DS_Store
 Thumbs.db
 *.swp
-
-# AI 交接材料（内部测试/会话记录，仅供本地使用，绝不入库）
-AI_HANDOVER/
+__pycache__/

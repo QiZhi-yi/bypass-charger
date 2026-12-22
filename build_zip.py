@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-打包自动旁路供电模块为 Magisk / KernelSU 可安装的 zip。
+打包自动旁路供电模块为 Magisk / KernelSU / APatch 可安装的 zip。
 
 用法:
     python build_zip.py
@@ -9,12 +9,10 @@
 输出:
     dist/bypass-charger-<版本>.zip
 
-注意:
-    zip 内路径必须用正斜杠。Windows 的 Compress-Archive 会写成反斜杠，
-    Android 端解压时会被当成单个文件名，导致模块安装失败。
-    文件名必须用纯 ASCII：GitHub Release 会清洗中文等非 ASCII 字符，
-    导致下载下来变成 "_v10.0.zip" 这种残缺名字。
-    dist/ 下的 zip 不入库（.gitignore 有 dist/*.zip），任何一版都能从 tag 重新构建。
+安全与质量保障:
+  - zip 内一律使用正斜杠与 Unix 权限位（脚本 0755，普通文件 0644）
+  - 自动拦截含 CRLF (\\r\\n) 的文本文件，杜绝 Android mksh 语法报错
+  - 版本号字符白名单消毒，防止路径穿越溢出 dist/
 """
 
 import os
@@ -24,33 +22,23 @@ import zipfile
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
-# (zip 内路径, 仓库内相对路径候选列表)
+# (zip 内路径, 仓库内相对路径, Unix 权限)
 FILES = [
-    ("META-INF/com/google/android/update-binary", [
-        "stage/META-INF/com/google/android/update-binary",
-        "META-INF/com/google/android/update-binary",
-    ]),
-    ("META-INF/com/google/android/updater-script", [
-        "stage/META-INF/com/google/android/updater-script",
-        "META-INF/com/google/android/updater-script",
-    ]),
-    ("module.prop",        ["module.prop"]),
-    ("customize.sh",       ["customize.sh"]),
-    ("service.sh",         ["service.sh"]),
-    ("supervise.sh",       ["supervise.sh"]),
-    ("watch.sh",           ["watch.sh"]),
-    ("auto_bypass.sh",     ["auto_bypass.sh"]),
-    ("webui.sh",           ["webui.sh"]),
-    ("uninstall.sh",       ["uninstall.sh"]),
-    ("common.sh",          ["common.sh"]),
-    ("webroot/index.html", ["webroot/index.html"]),
+    ("META-INF/com/google/android/update-binary",  "META-INF/com/google/android/update-binary",  0o755),
+    ("META-INF/com/google/android/updater-script", "META-INF/com/google/android/updater-script", 0o644),
+    ("module.prop",        "module.prop",        0o644),
+    ("customize.sh",       "customize.sh",       0o755),
+    ("service.sh",         "service.sh",         0o755),
+    ("supervise.sh",       "supervise.sh",       0o755),
+    ("bypassd.sh",         "bypassd.sh",         0o755),
+    ("webui.sh",           "webui.sh",           0o755),
+    ("uninstall.sh",       "uninstall.sh",       0o755),
+    ("lib/common.sh",      "lib/common.sh",      0o644),
+    ("webroot/index.html", "webroot/index.html", 0o644),
 ]
-
-EXEC_EXT = (".sh",)
 
 
 def read_version():
-    """从 module.prop 读取版本号"""
     path = os.path.join(BASE, "module.prop")
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -62,17 +50,7 @@ def read_version():
     return "dev"
 
 
-def resolve(candidates):
-    for rel in candidates:
-        p = os.path.join(BASE, rel.replace("/", os.sep))
-        if os.path.isfile(p):
-            return p
-    return None
-
-
 def safe_version(v):
-    """版本号消毒：module.prop 若被写进 '/' 或 '..'，输出路径会溢出 dist/，
-    随后的 os.remove(out) 可能删到 dist 之外的文件。只保留安全字符。"""
     v = re.sub(r"[^A-Za-z0-9._-]", "_", v).strip(".")
     return v or "dev"
 
@@ -84,29 +62,32 @@ def main():
     out = os.path.join(dist, "bypass-charger-%s.zip" % version)
 
     entries = []
-    for arc, candidates in FILES:
-        src = resolve(candidates)
-        if src is None:
-            print("缺少文件: %s" % candidates[0], file=sys.stderr)
+    for arc, rel, perm in FILES:
+        src = os.path.join(BASE, rel.replace("/", os.sep))
+        if not os.path.isfile(src):
+            print("缺少必要文件: %s" % rel, file=sys.stderr)
             return 1
-        entries.append((arc, src))
+        with open(src, "rb") as f:
+            data = f.read()
+        if b"\r" in data:
+            print("错误: 文件包含 CR (\\r) 换行符，Android mksh 将报错: %s" % rel, file=sys.stderr)
+            return 1
+        entries.append((arc, perm, data))
 
     if os.path.exists(out):
         os.remove(out)
 
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for arc, src in entries:
-            zi = zipfile.ZipInfo(arc)          # 正斜杠，Linux 端解压正常
+        for arc, perm, data in entries:
+            zi = zipfile.ZipInfo(arc)
             zi.compress_type = zipfile.ZIP_DEFLATED
-            zi.external_attr = (0o755 if arc.endswith(EXEC_EXT) else 0o644) << 16
-            zi.create_system = 3               # Unix，让权限位生效
-            with open(src, "rb") as f:
-                z.writestr(zi, f.read())
+            zi.external_attr = perm << 16
+            zi.create_system = 3  # Unix
+            z.writestr(zi, data)
 
-    print("打包完成: %s" % os.path.basename(out))
-    print("大小: %d 字节" % os.path.getsize(out))
-    for arc, src in entries:
-        print("  %-46s %7d" % (arc, os.path.getsize(src)))
+    print("打包完成: %s (%d 字节)" % (os.path.basename(out), os.path.getsize(out)))
+    for arc, perm, data in entries:
+        print("  %04o  %-46s %7d" % (perm, arc, len(data)))
     return 0
 
 

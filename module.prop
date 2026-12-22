@@ -1,8 +1,7 @@
-# File: module.prop
 id=bypass_charger
 name=自动旁路供电
-version=v10.3.8
-versionCode=138
+version=v11.0.5
+versionCode=145
 author=爱哭的小女孩龍（酷安）· 原作 柳下惠77
-description=利用厂商充电机制实现旁路供电，适配 MIUI 14 ~ HyperOS 4。搭载第五代骁龙8至尊版（SM8850）等新平台可精确控制 1-100% 充电上限，其余机型最低 80%。支持 KsuWebUI 图形控制、定时旁路与在线更新。原作者：酷安@柳下惠77（原版 v9.9）；本版由 爱哭的小女孩龍（酷安）重构。项目主页：github.com/QiZhi-yi/bypass-charger
+description=基于事件驱动零轮询架构的旁路供电模块，去除巡检间隔、未插电零唤醒省电；适配 MIUI 14 ~ HyperOS 4。支持高通 soc_limit、玄戒 Surge MCA smart_chg 与天玑 MTK（K80U 等）smart_chg bit1 三路 1-100% 精确控制与全电量高温保护，其余老机型兼容模式最低 80%。支持一键立即旁路、临时充满、定时窗口与 KsuWebUI 控制。项目主页：github.com/QiZhi-yi/bypass-charger
 updateJson=https://raw.githubusercontent.com/QiZhi-yi/bypass-charger/main/update.json

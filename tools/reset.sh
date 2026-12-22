@@ -1,25 +1,29 @@
 #!/system/bin/sh
 # ============================================================
-# 自动旁路供电 —— 充电状态复位脚本
-# 作用：把模块可能写过的所有充电控制节点，复位成「正常充电」默认值，
-#       用于清掉卸载模块后残留的错误状态（如「未插电却显示正在充电」）。
-#
-# 用法（已连 adb）：
-#   adb push reset.sh /data/local/tmp/
-#   adb shell "su -c 'sh /data/local/tmp/reset.sh'"
-#
-# 安全说明：只写"默认/关闭"值，不会破坏任何东西；写不动的节点会自动跳过。
+# 充电控制节点安全复位脚本
+# 仅复位安全节点（smart_night / night_charging -> 0, soc_limit -> 100），
+# 刻意不碰 charge_control_limit / input_suspend（部分 MTK 机型充电中写会崩溃）。
 # ============================================================
 
 echo "======================================"
-echo " 充电节点复位"
+echo " 自动旁路供电 · 安全复位充电节点"
 echo "======================================"
+
+LOCK="/data/adb/bypass_charger/run/node.lock"
+mkdir -p /data/adb/bypass_charger/run 2>/dev/null
 
 reset_node() {
   _n="$1"; _v="$2"
-  if [ -e "$_n" ]; then
-    printf '  %-55s <- %s' "$_n" "$_v"
-    if echo "$_v" > "$_n" 2>/dev/null; then
+  [ -e "$_n" ] || return 0
+  printf '  %-55s <- %s' "$_n" "$_v"
+  if command -v flock >/dev/null 2>&1; then
+    if ( flock -n 9 && printf '%s\n' "$_v" > "$_n" 2>/dev/null ) 9>"$LOCK"; then
+      echo "  [OK]"
+    else
+      echo "  [跳过/只读或锁忙]"
+    fi
+  else
+    if printf '%s\n' "$_v" > "$_n" 2>/dev/null; then
       echo "  [OK]"
     else
       echo "  [写入失败/只读]"
@@ -27,19 +31,17 @@ reset_node() {
   fi
 }
 
-echo "--- 1. 旁路/夜间充电开关复位为 0（正常充电）---"
+echo "--- 1. 夜间充电开关复位为 0 ---"
 for n in \
   /sys/devices/platform/smart_charge/smart_night \
   /sys/devices/platform/soc/soc:smart_charge/smart_night \
   /sys/class/power_supply/battery/night_charging \
-  /sys/class/power_supply/battery/night_charging_mode \
-  /sys/class/qcom-battery/night_charging \
-  /sys/class/qcom-battery/night_charging_mode
+  /sys/class/qcom-battery/night_charging
 do
   reset_node "$n" 0
 done
 
-echo "--- 2. 充电上限复位为 100（不限制）---"
+echo "--- 2. 精确充电上限复位为 100 ---"
 for n in \
   /sys/devices/platform/smart_charge/soc_limit \
   /sys/devices/platform/soc/soc:smart_charge/soc_limit
@@ -47,10 +49,19 @@ do
   reset_node "$n" 100
 done
 
-echo "--- 3. 已跳过 charge_control_limit / input_suspend ---"
-# 这里刻意不碰 charge_control_limit：实测在部分机型（如 Redmi K50 Pro / 天玑 9000）
-# 充电中写它会直接死机重启；input_suspend 同属电源路径开关，写错会断充。
-# 这两类节点只在明确知道自己在做什么时才手动处理。
+echo "--- 3. 小米 smart_chg 解除上限（bit4 写 16，bit1 写 2）---"
+for n in \
+  /sys/devices/platform/smart_charge/smart_chg \
+  /sys/devices/platform/soc/soc:smart_charge/smart_chg
+do
+  reset_node "$n" 16
+done
+for n in \
+  /sys/class/power_supply/battery/smart_chg \
+  /sys/class/qcom-battery/smart_chg
+do
+  reset_node "$n" 2
+done
 
 echo
-echo "复位完成。建议重启一次，让所有节点彻底回到内核默认。"
+echo "复位完成。"
