@@ -63,5 +63,19 @@ do
   reset_node "$n" 2
 done
 
+echo "--- 4. OPPO/一加/真我 oplus_chg_v2 节点复位 ---"
+for n in \
+  /sys/class/oplus_chg/battery/mmi_charging_enable \
+  /sys/devices/virtual/oplus_chg/battery/mmi_charging_enable
+do
+  reset_node "$n" 1
+done
+for n in \
+  /sys/class/oplus_chg/common/chg_up_limit \
+  /sys/devices/virtual/oplus_chg/common/chg_up_limit
+do
+  reset_node "$n" "0,80,0,80,2"
+done
+
 echo
 echo "复位完成。"

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">自动旁路快捷开关</string>
+    <string name="tile_master">旁路总开关</string>
+    <string name="tile_bypass">立即旁路</string>
+    <string name="tile_full">临时充满</string>
+    <string name="tile_schedule">定时旁路</string>
+    <string name="tile_thermal">高温旁路</string>
+</resources>

@@ -1,7 +1,7 @@
 # 自动旁路供电 (Bypass Charger) v11
 
 > 基于**统一事件驱动零轮询架构**的 Android 旁路供电模块（Magisk / KernelSU / SukiSU / APatch）。
-> 利用小米/红米厂商充电控制机制，在达到设定电量或触发高温保护时停止给电池充电、改由适配器直接供电。
+> 适配小米 / 红米（MIUI 14 ~ HyperOS 4）与 OPPO / 一加 / 真我（ColorOS / RealmeUI `oplus_chg_v2`），在达到设定电量、打开指定/投屏应用或触发高温保护时停止给电池充电、改由适配器直接供电。
 > **彻底移除巡检间隔**：插拔与电量变化毫秒级响应，未插电**零定时唤醒**，关闭开关零后台进程。
 
 **作者：爱哭的小女孩龍（酷安）** · **原作者：酷安 @柳下惠77（v9.9）**
@@ -14,10 +14,12 @@
 |---|---|
 | **事件驱动零轮询** | 监听系统 `battery_level` + `battery_status` 事件直驱 FIFO，彻底取消 `CHECK_INTERVAL`，无过冲、不空转 |
 | **未插电零唤醒** | 拔电即恢复充电并撤除全部定时器；看护进程阻塞在内核 `wait()`，摆脱旧版 5 秒轮询，待机零耗电 |
-| **四级全平台精确适配** | 自动识别高通 `soc_limit`（小米 17 等）、玄戒 O1 / Surge MCA `smart_chg` bit4（小米平板 7 Ultra 等）、天玑 MTK `smart_chg` bit1（Redmi K80 至尊版等）三路 **1–100%** 精确控制，其余老机型自动回退 `smart_night` / `night_charging`（最低 80%） |
-| **全链路零 fork 极速响应** | 纯内建参数展开解析配置、`-ef` 零 fork 内核 inode 进程核验、`hw.cache` 硬件缓存 + WebUI 单次往返保存（`set_status`），点击保存毫秒级回弹 |
-| **脱离应用 cgroup 防冻结** | 看护与守护启动即以 `setsid` + `escape_cgroup` 迁入根 cgroup 并设 `oom_score_adj=-900`，彻底解决管理器热装或 WebUI 重启后退后台被系统墓碑连带冻死的问题 |
-| **快捷临时模式** | WebUI 一键「立即旁路」（游戏控温，带 ≤15% 低电安全保护）或「临时充满」（充至 100% 一次），拔电自动还原 |
+| **五级跨厂商精确适配 + 双模热切** | 支持高通 `soc_limit`、玄戒 O1 Surge MCA `smart_chg` bit4、天玑 MTK `smart_chg` bit1、OPPO/一加/真我 `oplus_chg_v2`（`mmi_charging_enable` / `chg_up_limit`）**1–100%** 精确控制，以及兼容模式（80–100%）；双模机型支持 WebUI 随时热切换 |
+| **控制中心 5 枚快捷开关** | 可选安装约 25 KB 零权限无图标伴生壳 APK，在系统控制中心提供总开关 / 立即旁路（唯一支持联动开关总闸）/ 临时充满 / 定时旁路 / 高温旁路，原生 `inotifyd` 零轮询哨兵 0 CPU、毫秒响应 |
+| **指定应用与后台/投屏保活旁路** | WebUI 勾选游戏/车机应用（原生 `applabels.dex` 显示中文名与图标），插电打开即旁路；可选开启「后台运行 / 投屏保活」（支持 CarWith、后台导航/播歌，息屏不退且过滤缓存进程），未插电仍 100% 零唤醒 |
+| **小米内核防死锁双层护盾** | 内建 2.00 秒单调时钟写入冷却硬闸门 + 非阻塞连点合并防抖，彻底规避小米 `mca_smart_charge.ko` 高频写入触发内核 `D` 态 AB-BA 死锁 |
+| **智能遥测与电流极性校正** | 自动识别实时协商充电协议（SuperVOOC / UFCS / PD PPS / USB PD / QC 等）、2S 双电芯电压校正与 `CUR_SIGN` 正反电流方向自动标定 |
+| **快捷临时模式与自定义安全线** | 一键「立即旁路」（默认 ≤30% 低电安全线，支持 10–75% 自定义）或「临时充满」（充至 100% 一次），拔电自动还原 |
 | **高温暂停保护** | 可选电池高温自动暂停充电（默认 42°C 停 / 38°C 恢复，带滞回防抖） |
 | **精确定时窗口** | 半开区间 `[开始, 结束)`（支持跨午夜），插电时精确对准窗口边界唤醒，未插电不唤醒 |
 | **极速关闭零进程** | 关闭总开关后通过 FIFO 发送 `EVT:STOP` 毫秒级优雅退出并恢复充电，开机与升级亦不拉起 |
@@ -39,7 +41,7 @@ service.sh（开机就绪检查）
 
 ### 与旧版 v10.x 的对比
 
-| 维度 | 旧版 v10.3.8 | 重构版 v11.0.5 |
+| 维度 | 旧版 v10.3.8 | 重构版 v11.3.0 |
 |---|---|---|
 | 巡检间隔 | 必须配置 5–600s 轮询 | **完全移除**，由电量/插拔事件直接驱动 |
 | 看护进程唤醒 | 每 5 秒醒一次（17,280 次/天） | **0 次/天**（阻塞在 `wait()`） |
@@ -50,7 +52,7 @@ service.sh（开机就绪检查）
 | 常驻后台脚本 | `supervise` + `auto_bypass` + `watch` + `logcat` + `while` + `sleep` | `supervise` + `bypassd` + `logcat` |
 | 配置加载方式 | `chmod 666` + `source` + 正则补丁 | `chmod 644` + 纯 `read` 解析（结构上零注入） |
 | 锁与运行文件位置 | 混在 `/data/adb/modules/...`（升级易冲掉） | 独立于 `/data/adb/bypass_charger/run/` |
-| 快捷控制与控温 | 无 | 一键立即旁路 / 临时充满 / 高温暂停保护 |
+| 快捷控制与控温 | 无 | 一键立即旁路 / 临时充满 / 高温暂停保护 / **指定应用自动旁路** |
 
 ---
 
@@ -71,15 +73,22 @@ service.sh（开机就绪检查）
 
 ```conf
 ENABLED=1
+MODE_PREF=auto
 ENABLE_THRESHOLD=80
 DISABLE_THRESHOLD=75
+LOW_BATT_SAFETY=30
 SCHEDULE_ENABLED=0
 SCHEDULE_START=23:00
 SCHEDULE_END=07:00
 TEMP_PROTECT=0
 TEMP_HIGH=42
 TEMP_LOW=38
+APP_BYPASS=0
+APP_BYPASS_BG=0
+APP_EXIT_DELAY=8
 ```
+
+指定应用白名单独立存放于 `/data/adb/bypass_charger/bypass_apps.list`（每行一个包名，纯 `read` 安全解析，升级保留）。
 
 ---
 

@@ -17,9 +17,17 @@ if [ -f "$MODDIR/lib/common.sh" ]; then
   . "$MODDIR/lib/common.sh"
 fi
 
-# 1. 停止所有服务（新版 + 兼容旧版遗留）
+# 1. 停止所有服务（新版 + 兼容旧版遗留）并卸载伴生壳（如有）
 if type stop_all_services >/dev/null 2>&1; then
   stop_all_services
+fi
+if type uninstall_tile_apk >/dev/null 2>&1; then
+  if tile_app_installed_strict; then
+    uninstall_tile_apk
+    echo "- 已卸载控制中心快捷开关应用并清理磁贴"
+  else
+    stop_tile_bridge
+  fi
 fi
 
 # 2. 按 orig.env 安全还原出厂节点值与权限
@@ -39,7 +47,16 @@ if [ -f "$ORIG_ENV_FILE" ]; then
     esac
   done < "$ORIG_ENV_FILE"
 
-  is_uint "$ORIG_VAL" || ORIG_VAL=0
+  if is_oplus_up_limit_node "$ORIG_NODE"; then
+    case "$ORIG_VAL" in
+      [0-9]*,[0-9]*,[0-9]*,[0-9]*,[0-9]*) ;;
+      *) ORIG_VAL="0,80,0,80,2" ;;
+    esac
+  elif is_oplus_mmi_node "$ORIG_NODE"; then
+    is_uint "$ORIG_VAL" || ORIG_VAL=1
+  else
+    is_uint "$ORIG_VAL" || ORIG_VAL=0
+  fi
   case "$ORIG_MODE" in [0-7][0-7][0-7]|[0-7][0-7][0-7][0-7]) ;; *) ORIG_MODE=644 ;; esac
 
   if [ -n "$ORIG_NODE" ] && [ -e "$ORIG_NODE" ] && node_path_ok "$ORIG_NODE"; then
@@ -56,6 +73,20 @@ else
     "$SYS_ROOT/sys/devices/platform/soc/soc:smart_charge/smart_night"
   do
     [ -e "$_n" ] && write_node "$_n" 0 && ORIG_NODE="$_n"
+  done
+  for _n in \
+    "$SYS_ROOT/sys/class/oplus_chg/battery/mmi_charging_enable" \
+    "$SYS_ROOT/sys/devices/virtual/oplus_chg/battery/mmi_charging_enable"
+  do
+    [ -e "$_n" ] && write_node "$_n" 1 && ORIG_NODE="$_n"
+  done
+  for _n in \
+    "$SYS_ROOT/sys/class/oplus_chg/common/chg_up_limit" \
+    "$SYS_ROOT/sys/devices/virtual/oplus_chg/common/chg_up_limit"
+  do
+    if [ -e "$_n" ] && read_fast "$_n"; then
+      case "$RVAL" in 1,*) write_node "$_n" "0,80,0,80,2" ;; esac
+    fi
   done
   echo "- 无原始记录，已按默认值复位充电控制节点"
 fi

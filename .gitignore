@@ -1,3 +1,6 @@
+# 签名密钥（勿提交至公开仓库）
+tools/tiles_release.jks
+
 # 构建产物
 dist/*.zip
 *.zip

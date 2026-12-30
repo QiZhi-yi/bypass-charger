@@ -81,7 +81,9 @@ for p in \
   /sys/devices/platform/soc/soc:smart_charge/soc_limit \
   /sys/class/xm_power/charger/charge_interface/charge_enable \
   /sys/class/power_supply/battery/night_charging \
-  /sys/class/qcom-battery/night_charging
+  /sys/class/qcom-battery/night_charging \
+  /sys/class/oplus_chg/battery/mmi_charging_enable \
+  /sys/class/oplus_chg/common/chg_up_limit
 do
   if [ -e "$p" ]; then
     printf '  %-58s = %-6s (%s)\n' "$p" "$(cat "$p" 2>&1)" "$(stat -c '%A' "$p" 2>/dev/null)"

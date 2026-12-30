@@ -32,22 +32,29 @@ FILES = [
     ("supervise.sh",       "supervise.sh",       0o755),
     ("bypassd.sh",         "bypassd.sh",         0o755),
     ("webui.sh",           "webui.sh",           0o755),
+    ("tile_bridge.sh",     "tile_bridge.sh",     0o755),
     ("uninstall.sh",       "uninstall.sh",       0o755),
     ("lib/common.sh",      "lib/common.sh",      0o644),
+    ("lib/applabels.dex",  "lib/applabels.dex",  0o444),
+    ("app/bypass_tiles.apk", "app/bypass_tiles.apk", 0o644),
     ("webroot/index.html", "webroot/index.html", 0o644),
 ]
 
 
-def read_version():
+def read_prop(key, default=""):
     path = os.path.join(BASE, "module.prop")
     try:
         with open(path, "r", encoding="utf-8") as f:
             for line in f:
-                if line.startswith("version="):
+                if line.startswith(key + "="):
                     return line.split("=", 1)[1].strip()
     except OSError:
         pass
-    return "dev"
+    return default
+
+
+def is_beta_release(version, name):
+    return bool(re.search(r"(?:beta|alpha|rc|test)", version, re.IGNORECASE)) or ("测试版" in name)
 
 
 def safe_version(v):
@@ -56,10 +63,14 @@ def safe_version(v):
 
 
 def main():
-    version = safe_version(read_version())
+    raw_ver = read_prop("version", "dev")
+    mod_name = read_prop("name", "")
+    version = safe_version(raw_ver)
+    beta = is_beta_release(raw_ver, mod_name)
     dist = os.path.join(BASE, "dist")
     os.makedirs(dist, exist_ok=True)
-    out = os.path.join(dist, "bypass-charger-%s.zip" % version)
+    prefix = "测试版-" if beta else ""
+    out = os.path.join(dist, "%sbypass-charger-%s.zip" % (prefix, version))
 
     entries = []
     for arc, rel, perm in FILES:
@@ -69,7 +80,15 @@ def main():
             return 1
         with open(src, "rb") as f:
             data = f.read()
-        if b"\r" in data:
+        if arc.endswith(".dex"):
+            if not data.startswith(b"dex\n035\x00"):
+                print("错误: 非法 DEX 文件头: %s" % rel, file=sys.stderr)
+                return 1
+        elif arc.endswith(".apk"):
+            if not data.startswith(b"PK\x03\x04"):
+                print("错误: 非法 APK 文件头: %s" % rel, file=sys.stderr)
+                return 1
+        elif b"\r" in data:
             print("错误: 文件包含 CR (\\r) 换行符，Android mksh 将报错: %s" % rel, file=sys.stderr)
             return 1
         entries.append((arc, perm, data))

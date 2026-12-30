@@ -6,8 +6,8 @@
 <title>自动旁路供电</title>
 <style>
   :root{
-    --bg:#0c0f14; --card:#151922; --card2:#1c222e; --line:#262d3c;
-    --tx:#edf1f7; --tx2:#8d97a8; --tx3:#5c6576;
+    --bg:#0b0e13; --card:#141821; --card2:#1b212d; --line:#252c3b; --line2:#1d2330;
+    --tx:#eef2f8; --tx2:#8e98aa; --tx3:#5c6678;
     --acc:#34d399; --acc2:#22b581;
     --blue:#5aa9f0; --warn:#f5b942; --red:#f0716c; --purple:#a78bfa;
     --r:.95rem;
@@ -17,30 +17,34 @@
   html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
     line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
-  body{padding:1rem .9rem calc(2rem + env(safe-area-inset-bottom))}
+  body{padding:.95rem .88rem calc(2.1rem + env(safe-area-inset-bottom))}
   .wrap{width:min(100%, 40rem);margin:0 auto}
 
-  /* 顶部栏 */
-  header{display:flex;align-items:center;gap:.6rem;margin:.2rem .1rem .95rem}
-  .h-title{font-size:1.15rem;font-weight:700;letter-spacing:.2px}
-  .h-sub{font-size:.72rem;color:var(--tx2);margin-top:1px}
-  .badges{margin-left:auto;display:flex;gap:.38rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-  .badge{font-size:.7rem;font-weight:650;padding:.28rem .62rem;border-radius:999px;
+  /* 顶部栏（严格三行标题结构） */
+  header{display:flex;align-items:flex-start;gap:.6rem;margin:.15rem .1rem .9rem}
+  .h-title{font-size:1.15rem;font-weight:750;letter-spacing:.2px;line-height:1.25}
+  .h-sub{font-size:.72rem;color:var(--tx2);margin-top:2px;line-height:1.35}
+  .h-ver{font-size:.7rem;color:var(--tx2);margin-top:1px;line-height:1.35;font-variant-numeric:tabular-nums}
+  .badges{margin-left:auto;display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;justify-content:flex-end;padding-top:.1rem}
+  .badge{font-size:.69rem;font-weight:650;padding:.26rem .58rem;border-radius:999px;
     background:var(--card2);color:var(--tx2);border:1px solid var(--line);white-space:nowrap}
   .badge.on{background:rgba(52,211,153,.14);color:var(--acc);border-color:rgba(52,211,153,.35)}
   .badge.blue{background:rgba(90,169,240,.14);color:#7fbaff;border-color:rgba(90,169,240,.35)}
   .badge.warn{background:rgba(245,185,66,.14);color:var(--warn);border-color:rgba(245,185,66,.35)}
   .badge.err{background:rgba(240,113,108,.14);color:var(--red);border-color:rgba(240,113,108,.35)}
 
-  /* 卡片 */
+  /* 分区标签与卡片 */
+  .sec-tag{font-size:.7rem;font-weight:650;color:var(--tx3);letter-spacing:.5px;
+    margin:.88rem .2rem .38rem;display:flex;align-items:center;justify-content:space-between}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
-    padding:1rem;margin-bottom:.75rem}
-  .card-t{font-size:.78rem;font-weight:650;color:var(--tx2);letter-spacing:.3px;margin-bottom:.75rem}
-  .divider{height:1px;background:var(--line);margin:.95rem 0}
+    padding:.95rem;margin-bottom:.72rem}
+  .card-t{font-size:.78rem;font-weight:650;color:var(--tx2);letter-spacing:.25px;margin-bottom:.68rem}
+  .divider{height:1px;background:var(--line2);margin:.82rem 0}
 
-  /* 主状态卡 */
-  .hero{display:flex;align-items:center;gap:1rem;padding:1.05rem 1rem}
-  .ring{position:relative;width:clamp(5.6rem, 24vw, 7.2rem);height:clamp(5.6rem, 24vw, 7.2rem);flex:0 0 auto}
+  /* 实时遥测 Hero 卡（保留 2×2 网格对齐） */
+  .hero{display:grid;grid-template-columns:clamp(5.8rem, 25vw, 7.2rem) minmax(0, 1fr);
+    column-gap:.82rem;row-gap:.45rem;align-items:center;padding:1.02rem .95rem}
+  .ring{position:relative;width:clamp(5.8rem, 25vw, 7.2rem);height:clamp(5.8rem, 25vw, 7.2rem);align-self:center}
   .ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
   .ring .arc{fill:none;stroke:var(--line);stroke-width:9}
   .ring .bar{fill:none;stroke:var(--acc);stroke-width:9;stroke-linecap:round;
@@ -50,107 +54,181 @@
   .ring .pct small{font-size:.7rem;font-weight:600;color:var(--tx2);margin-left:1px}
   .ring .cap{font-size:.62rem;color:var(--tx2);margin-top:.22rem}
 
-  .hero-r{flex:1;min-width:0}
+  .hero-r{min-width:0}
   .state{font-size:1.05rem;font-weight:700;margin-bottom:2px}
-  .state-d{font-size:.76rem;color:var(--tx2);margin-bottom:.68rem;line-height:1.45}
-  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
-  .m{background:var(--card2);border:1px solid rgba(255,255,255,.03);border-radius:.6rem;padding:.45rem .58rem;min-width:0}
-  .m-k{font-size:.64rem;color:var(--tx2)}
+  .state-d{font-size:.75rem;color:var(--tx2);margin-bottom:.65rem;line-height:1.45}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:.44rem;min-width:0}
+  .hero-bot-l,.hero-bot-r{align-self:stretch}
+  .m{background:var(--card2);border:1px solid rgba(255,255,255,.03);border-radius:.6rem;
+    padding:.44rem .56rem;min-width:0;display:flex;flex-direction:column;justify-content:center}
+  .m-k{font-size:.63rem;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .m-v{font-size:.84rem;font-weight:650;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  /* 快捷操作分段条 */
-  .seg{display:grid;grid-template-columns:repeat(3, 1fr);gap:.45rem}
-  .seg-btn{margin:0;padding:.62rem .35rem;border-radius:.65rem;background:var(--card2);color:var(--tx2);
-    border:1px solid var(--line);font-size:.8rem;font-weight:600;cursor:pointer;transition:.18s}
+  /* 分段控制条（3段快捷覆盖 / 2段模式切换） */
+  .seg{display:grid;grid-template-columns:repeat(3, 1fr);gap:.44rem}
+  .seg.seg2{grid-template-columns:1fr 1fr}
+  .seg-btn{margin:0;padding:.58rem .35rem;border-radius:.65rem;background:var(--card2);color:var(--tx2);
+    border:1px solid var(--line);font-size:.79rem;font-weight:620;cursor:pointer;transition:.16s;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25}
+  .seg-btn small{font-size:.63rem;font-weight:500;opacity:.78;font-variant-numeric:tabular-nums}
   .seg-btn.active{background:rgba(52,211,153,.15);color:var(--acc);border-color:rgba(52,211,153,.45)}
   .seg-btn.active.full{background:rgba(90,169,240,.16);color:#7fbaff;border-color:rgba(90,169,240,.45)}
   .seg-btn.active.bypass{background:rgba(245,185,66,.16);color:var(--warn);border-color:rgba(245,185,66,.45)}
-  .seg-btn:disabled{opacity:.38}
+  .seg-btn.linked-ready{border-color:rgba(245,185,66,.35);color:#f3cb74}
+  .seg-btn:disabled{opacity:.36}
 
-  /* 开关行 */
-  .row{display:flex;align-items:center;gap:.75rem}
-  .row-t{font-size:.94rem;font-weight:600}
-  .row-d{font-size:.73rem;color:var(--tx2);margin-top:2px}
-  .switch{margin-left:auto;position:relative;width:3rem;height:1.72rem;flex:0 0 auto}
+  /* 开关行与紧凑规则行 */
+  .row{display:flex;align-items:center;gap:.72rem}
+  .row-l{min-width:0;flex:1}
+  .row-t{font-size:.92rem;font-weight:620;line-height:1.3}
+  .row-d{font-size:.72rem;color:var(--tx2);margin-top:2px;line-height:1.4}
+  .switch{margin-left:auto;position:relative;width:2.92rem;height:1.66rem;flex:0 0 auto}
   .switch input{position:absolute;opacity:0;width:0;height:0}
-  .switch span{position:absolute;inset:0;background:#313847;border-radius:999px;transition:.22s;cursor:pointer}
-  .switch span::after{content:"";position:absolute;width:1.36rem;height:1.36rem;left:.18rem;top:.18rem;
-    background:#fff;border-radius:50%;transition:.22s;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+  .switch span{position:absolute;inset:0;background:#313847;border-radius:999px;transition:.2s;cursor:pointer}
+  .switch span::after{content:"";position:absolute;width:1.3rem;height:1.3rem;left:.18rem;top:.18rem;
+    background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.45)}
   .switch input:checked + span{background:var(--acc2)}
-  .switch input:checked + span::after{transform:translateX(1.26rem)}
-  .switch input:disabled + span{opacity:.4}
+  .switch input:checked + span::after{transform:translateX(1.24rem)}
+  .switch input:disabled + span{opacity:.38}
 
-  /* 折叠标题 */
-  .acc-head{display:flex;align-items:center;gap:.5rem;cursor:pointer;user-select:none}
-  .acc-head .card-t{margin-bottom:0}
-  .acc-sum{margin-left:auto;font-size:.73rem;color:var(--tx2);font-variant-numeric:tabular-nums}
-  .acc-arrow{color:var(--tx2);font-size:1.5rem;line-height:1;transition:.18s;margin-left:.25rem}
-  .acc-body{margin-top:.85rem}
+  /* 紧凑自动化规则行（左点击展开详情，右独立开关） */
+  .rule-head{display:flex;align-items:center;gap:.62rem}
+  .rule-hit{display:flex;align-items:center;gap:.45rem;min-width:0;flex:1;cursor:pointer;
+    user-select:none;padding:.12rem 0}
+  .rule-meta{min-width:0;flex:1}
+  .rule-name{font-size:.9rem;font-weight:620;line-height:1.3;display:flex;align-items:center;gap:.36rem}
+  .rule-sum{font-size:.72rem;color:var(--tx2);margin-top:2px;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acc-arrow{color:var(--tx3);font-size:1.15rem;line-height:1;transition:.16s;flex:0 0 auto;margin-left:.15rem}
+
+  /* 通用折叠标题（充电策略/日志/磁贴管理） */
+  .acc-head{display:flex;align-items:center;gap:.45rem;cursor:pointer;user-select:none;padding:.08rem 0}
+  .acc-head .row-t{font-size:.88rem}
+  .acc-sum{margin-left:auto;font-size:.72rem;color:var(--tx2);font-variant-numeric:tabular-nums;text-align:right}
+  .acc-body{margin-top:.78rem}
 
   /* 快捷预设芯片 */
-  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.9rem}
-  .chip{width:auto;margin:0;padding:.34rem .68rem;border-radius:999px;font-size:.74rem;font-weight:600;
+  .chips{display:flex;flex-wrap:wrap;gap:.38rem;margin-bottom:.82rem}
+  .chip{width:auto;margin:0;padding:.32rem .64rem;border-radius:999px;font-size:.73rem;font-weight:600;
     background:var(--card2);color:var(--tx2);border:1px solid var(--line)}
   .chip.active{background:rgba(52,211,153,.14);color:var(--acc);border-color:rgba(52,211,153,.4)}
 
   /* 滑块 + 微调步进 */
-  .sl{margin-bottom:.95rem}
-  .sl:last-of-type{margin-bottom:.4rem}
-  .sl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:.42rem}
-  .sl-l{font-size:.84rem;color:var(--tx)}
-  .sl-ctrl{display:flex;align-items:center;gap:.35rem}
-  .sl-v{font-size:.9rem;font-weight:700;color:var(--acc);min-width:3.2rem;text-align:center;font-variant-numeric:tabular-nums}
-  .mini-btn{width:1.75rem;height:1.75rem;padding:0;margin:0;border-radius:.45rem;
+  .sl{margin-bottom:.88rem}
+  .sl:last-of-type{margin-bottom:.38rem}
+  .sl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:.38rem}
+  .sl-l{font-size:.82rem;color:var(--tx)}
+  .sl-ctrl{display:flex;align-items:center;gap:.32rem}
+  .sl-v{font-size:.88rem;font-weight:700;color:var(--acc);min-width:3.2rem;text-align:center;font-variant-numeric:tabular-nums}
+  .mini-btn{width:1.72rem;height:1.72rem;padding:0;margin:0;border-radius:.45rem;
     background:var(--card2);color:var(--tx);border:1px solid var(--line);
-    font-size:.95rem;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+    font-size:.94rem;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center}
   .mini-btn:active{background:#2b3242}
   input[type=range]{-webkit-appearance:none;width:100%;height:.32rem;border-radius:.2rem;
     background:#2a3142;outline:none;margin:.1rem 0}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.3rem;height:1.3rem;
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.26rem;height:1.26rem;
     border-radius:50%;background:#fff;border:3px solid var(--acc2);cursor:pointer;
     box-shadow:0 2px 6px rgba(0,0,0,.45)}
-  .hint{font-size:.71rem;color:var(--tx2);margin-top:.55rem;line-height:1.52}
+  .hint{font-size:.71rem;color:var(--tx2);margin-top:.5rem;line-height:1.52}
+  .hint.warn-tx{color:var(--warn)}
 
   /* 自绘时间步进器 */
-  .time-row{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:.2rem}
-  .time-l{display:block;font-size:.72rem;color:var(--tx2);margin-bottom:.32rem}
-  .time-sel{display:flex;align-items:center;gap:.3rem}
-  .time-colon{color:var(--tx2);font-weight:700;font-size:1.1rem;flex:0 0 auto}
-  .step{display:flex;flex-direction:column;align-items:center;gap:.2rem;flex:1}
-  .step-val{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums;
+  .time-row{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:.15rem}
+  .time-l{display:block;font-size:.71rem;color:var(--tx2);margin-bottom:.3rem}
+  .time-sel{display:flex;align-items:center;gap:.28rem}
+  .time-colon{color:var(--tx2);font-weight:700;font-size:1.05rem;flex:0 0 auto}
+  .step{display:flex;flex-direction:column;align-items:center;gap:.18rem;flex:1}
+  .step-val{font-size:1.2rem;font-weight:700;font-variant-numeric:tabular-nums;
     background:var(--card2);border:1px solid var(--line);border-radius:.5rem;
-    padding:.28rem 0;width:100%;text-align:center;line-height:1.2}
+    padding:.26rem 0;width:100%;text-align:center;line-height:1.2}
   .step-btn{width:100%;margin:0;background:var(--card2);border:1px solid var(--line);border-radius:.4rem;
-    color:var(--tx2);font-size:.72rem;line-height:1;padding:.32rem 0;cursor:pointer;
+    color:var(--tx2);font-size:.71rem;line-height:1;padding:.3rem 0;cursor:pointer;
     font-family:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
   .step-btn:active{background:#2b3242;color:var(--tx)}
-  .time-sel.off{opacity:.42;pointer-events:none}
+  .time-sel.off{opacity:.4;pointer-events:none}
 
   /* 通用按钮 */
-  button{width:100%;padding:.72rem;border-radius:.65rem;border:none;font-size:.88rem;
+  button{width:100%;padding:.68rem;border-radius:.65rem;border:none;font-size:.86rem;
     font-weight:650;font-family:inherit;cursor:pointer;transition:.16s;
-    background:var(--acc2);color:#06140e;margin-top:.65rem}
+    background:var(--acc2);color:#06140e;margin-top:.6rem}
   button:active{transform:scale(.985);opacity:.88}
-  button:disabled{opacity:.38;transform:none}
+  button:disabled{opacity:.36;transform:none}
   .btn-ghost{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+  .btn-danger{background:rgba(240,113,108,.12);color:var(--red);border:1px solid rgba(240,113,108,.35)}
+  .btn-row{display:flex;gap:.48rem;margin-top:.65rem}
+  .btn-row button{margin-top:0}
+
+  /* 模式信息条（单模机型） */
+  .mode-pill-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+    background:var(--card2);border:1px solid var(--line2);border-radius:.62rem;padding:.52rem .72rem}
+  .mode-pill-row .k{font-size:.76rem;color:var(--tx2)}
+  .mode-pill-row .v{font-size:.78rem;font-weight:650;color:var(--blue)}
+
+  /* 指定应用旁路选择器 */
+  .sub-toggle{display:flex;align-items:center;gap:.65rem;background:var(--card2);
+    border:1px solid var(--line2);border-radius:.62rem;padding:.56rem .68rem;margin-bottom:.68rem}
+  .sub-t{font-size:.82rem;font-weight:620;color:var(--tx);line-height:1.3}
+  .sub-d{font-size:.69rem;color:var(--tx2);margin-top:2px;line-height:1.4}
+  .delay-row{display:flex;align-items:center;justify-content:space-between;gap:.45rem;margin-bottom:.58rem;flex-wrap:wrap}
+  .delay-row .sl-l{font-size:.76rem;color:var(--tx2)}
+  .delay-row .chips{margin:0}
+  .app-tools{display:flex;gap:.38rem;align-items:center;margin-bottom:.52rem;flex-wrap:wrap}
+  .app-inp{flex:1;min-width:8.5rem;background:var(--card2);border:1px solid var(--line);
+    border-radius:.55rem;padding:.44rem .66rem;color:var(--tx);font-size:.79rem;
+    font-family:inherit;outline:none}
+  .app-inp:focus{border-color:var(--acc2)}
+  .app-inp::placeholder{color:var(--tx3)}
+  .app-list{max-height:17rem;overflow-y:auto;border:1px solid var(--line);
+    border-radius:.65rem;background:#0a0d12;margin-bottom:.52rem}
+  .app-empty{padding:1.05rem .8rem;text-align:center;font-size:.75rem;color:var(--tx3)}
+  .app-item{display:flex;align-items:center;gap:.6rem;padding:.5rem .65rem;
+    border-bottom:1px solid #191e2a;cursor:pointer;transition:background .12s;
+    -webkit-user-select:none;user-select:none}
+  .app-item:last-child{border-bottom:none}
+  .app-item:active{background:#181e2b}
+  .app-item.sel{background:rgba(52,211,153,.07)}
+  .app-ico{width:1.95rem;height:1.95rem;border-radius:.46rem;flex:0 0 1.95rem;object-fit:cover;
+    background:var(--card2);border:1px solid var(--line)}
+  .app-ico-fb{width:1.95rem;height:1.95rem;border-radius:.46rem;flex:0 0 1.95rem;display:flex;
+    align-items:center;justify-content:center;font-size:.8rem;font-weight:700;
+    background:#1f2738;color:var(--blue);border:1px solid var(--line)}
+  .app-meta{min-width:0;flex:1}
+  .app-name{font-size:.81rem;font-weight:560;color:var(--tx);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .app-pkg{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.65rem;color:var(--tx3);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.06rem}
+  .app-chk{width:1.1rem;height:1.1rem;flex:0 0 auto;accent-color:var(--acc2);cursor:pointer;margin:0}
+  .app-add{display:flex;gap:.42rem;align-items:center;margin-top:.18rem}
+  .app-add button{width:auto;margin:0;padding:.44rem .82rem;font-size:.77rem;border-radius:.55rem;flex:0 0 auto}
+
+  /* 控制中心快捷开关管理区 */
+  .tile-list{display:flex;flex-direction:column;gap:.42rem;margin-top:.2rem}
+  .tile-item{display:flex;align-items:center;gap:.6rem;background:var(--card2);
+    border:1px solid var(--line2);border-radius:.62rem;padding:.52rem .66rem}
+  .tile-info{min-width:0;flex:1}
+  .tile-nm{font-size:.82rem;font-weight:620;color:var(--tx);line-height:1.3}
+  .tile-ds{font-size:.69rem;color:var(--tx2);margin-top:1px;line-height:1.38}
+  .tile-btn{width:auto;margin:0;padding:.34rem .62rem;font-size:.72rem;border-radius:.48rem;flex:0 0 auto}
+  .export-box{background:rgba(245,185,66,.1);border:1px solid rgba(245,185,66,.32);color:#f3cb74;
+    border-radius:.6rem;padding:.58rem .72rem;font-size:.73rem;line-height:1.5;margin-top:.6rem;display:none}
 
   /* 日志工具栏与内容 */
-  .log-bar{display:flex;align-items:center;gap:.45rem;margin-bottom:.5rem}
+  .log-bar{display:flex;align-items:center;gap:.42rem;margin-bottom:.48rem}
   .log-bar .tag{font-size:.68rem;color:var(--tx2);margin-right:auto}
-  .log-bar button{width:auto;margin:0;padding:.32rem .65rem;font-size:.72rem;border-radius:.45rem}
-  pre.log{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.67rem;
+  .log-bar button{width:auto;margin:0;padding:.3rem .62rem;font-size:.72rem;border-radius:.45rem}
+  pre.log{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.66rem;
     line-height:1.62;color:#9ea9b8;max-height:13.5rem;overflow-y:auto;
-    background:#090b0f;border-radius:.6rem;padding:.72rem;white-space:pre-wrap;
+    background:#090b0f;border-radius:.6rem;padding:.7rem;white-space:pre-wrap;
     word-break:break-all;border:1px solid #1d2330}
 
   /* 底栏与提示 */
-  .foot{text-align:center;font-size:.68rem;color:var(--tx3);margin-top:1.15rem;line-height:1.72}
-  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.64rem;color:var(--tx3);word-break:break-all}
+  .foot{text-align:center;font-size:.67rem;color:var(--tx3);margin-top:1.1rem;line-height:1.72}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.63rem;color:var(--tx3);word-break:break-all}
   .errbox{background:rgba(240,113,108,.1);border:1px solid rgba(240,113,108,.28);
-    color:var(--red);border-radius:.75rem;padding:.72rem .85rem;font-size:.79rem;margin-bottom:.75rem;display:none}
+    color:var(--red);border-radius:.75rem;padding:.7rem .82rem;font-size:.78rem;margin-bottom:.72rem;display:none}
   .opmsg{position:fixed;top:1rem;left:0;right:0;margin:0 auto;z-index:999;
-    display:none;width:max-content;max-width:86%;border-radius:.8rem;padding:.7rem 1.15rem;
-    font-size:.8rem;line-height:1.45;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+    display:none;width:max-content;max-width:88%;border-radius:.8rem;padding:.68rem 1.1rem;
+    font-size:.79rem;line-height:1.45;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.55)}
   .opmsg.ok{display:block;background:#103220;border:1px solid rgba(52,211,153,.45);color:#7fe9bc}
   .opmsg.bad{display:block;background:#3a1615;border:1px solid rgba(240,113,108,.45);color:#f5a9a5}
 </style>
@@ -158,10 +236,12 @@
 <body>
 <div class="wrap">
 
+  <!-- 顶栏（三行结构：标题 / 作者 / 版本） -->
   <header>
     <div>
       <div class="h-title">自动旁路供电</div>
-      <div class="h-sub">作者：爱哭的小女孩龍 v<span id="verTx">--</span></div>
+      <div class="h-sub">作者：爱哭的小女孩龍</div>
+      <div class="h-ver">v<span id="verTx">--</span></div>
     </div>
     <div class="badges">
       <div class="badge blue" id="modeBadge" style="display:none"></div>
@@ -172,7 +252,7 @@
   <div class="errbox" id="errbox"></div>
   <div class="opmsg" id="opMsg"></div>
 
-  <!-- 实时遥测主卡 -->
+  <!-- 第 1 区：实时遥测主卡（2×2 网格布局） -->
   <section class="card hero">
     <div class="ring">
       <svg viewBox="0 0 118 118">
@@ -191,29 +271,21 @@
       <div class="metrics">
         <div class="m"><div class="m-k">电池电流</div><div class="m-v" id="mI">—</div></div>
         <div class="m"><div class="m-k">充放功率</div><div class="m-v" id="mW">—</div></div>
-        <div class="m"><div class="m-k">电池温度</div><div class="m-v" id="mT">—</div></div>
-        <div class="m"><div class="m-k">供电 / 电压</div><div class="m-v" id="mV">—</div></div>
       </div>
     </div>
-  </section>
-
-  <!-- 快捷覆盖模式 -->
-  <section class="card" id="quickCard">
-    <div class="card-t">快捷控制（拔电自动恢复自动规则）</div>
-    <div class="seg">
-      <button class="seg-btn active" id="ovAuto" data-ov="auto">自动规则</button>
-      <button class="seg-btn" id="ovBypass" data-ov="bypass">立即旁路</button>
-      <button class="seg-btn" id="ovFull" data-ov="full">临时充满</button>
+    <div class="m hero-bot-l"><div class="m-k">充电协议</div><div class="m-v" id="mP">—</div></div>
+    <div class="metrics hero-bot-r">
+      <div class="m"><div class="m-k">电池温度</div><div class="m-v" id="mT">—</div></div>
+      <div class="m"><div class="m-k" id="mVK">电池电压</div><div class="m-v" id="mV">—</div></div>
     </div>
-    <div class="hint" id="ovHint">按设定阈值与定时自动管理充电。</div>
   </section>
 
-  <!-- 总开关 + 充电阈值 -->
+  <!-- 第 2 区：核心控制（总开关 + 快捷覆盖合并） -->
   <section class="card">
     <div class="row">
-      <div>
+      <div class="row-l">
         <div class="row-t">启用旁路供电</div>
-        <div class="row-d">关闭后立即恢复充电并退出全部后台进程</div>
+        <div class="row-d">关闭后立即恢复充电并退出守护；支持立即旁路联动开关</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="swEnable">
@@ -223,8 +295,44 @@
 
     <div class="divider"></div>
 
+    <div class="card-t">快捷控制（拔电自动恢复自动规则）</div>
+    <div class="seg">
+      <button class="seg-btn active" id="ovAuto" data-ov="auto">自动规则</button>
+      <button class="seg-btn" id="ovBypass" data-ov="bypass">立即旁路</button>
+      <button class="seg-btn" id="ovFull" data-ov="full">临时充满</button>
+    </div>
+    <div class="hint" id="ovHint">按设定阈值与定时自动管理充电。</div>
+  </section>
+
+  <!-- 第 3 区：充电策略（工作模式 + 充电阈值 + 低电安全线） -->
+  <div class="sec-tag"><span>充电策略</span><span id="strategyRangeTag">—</span></div>
+  <section class="card">
+    <!-- 双模机型：可切换精确/兼容模式 -->
+    <div id="modeDualWrap" style="display:none">
+      <div class="card-t">工作模式（本机支持双模自由切换）</div>
+      <div class="seg seg2">
+        <button class="seg-btn" id="btnModePrecise" type="button" data-mode="precise">
+          <span>精确模式</span><small>1–100% 任意停充</small>
+        </button>
+        <button class="seg-btn" id="btnModeCompat" type="button" data-mode="compat">
+          <span>兼容模式</span><small>80–100% 系统保底</small>
+        </button>
+      </div>
+      <div class="hint" id="modeSwitchHint">切换后将自动复位旧节点并同步调整阈值滑块与保护区间。</div>
+      <div class="divider"></div>
+    </div>
+    <!-- 单模机型：简洁模式标注 -->
+    <div id="modeSingleWrap" style="display:none">
+      <div class="mode-pill-row">
+        <span class="k">当前硬件模式</span>
+        <span class="v" id="modeSingleVal">—</span>
+      </div>
+      <div class="divider"></div>
+    </div>
+
+    <!-- 充电阈值折叠项 -->
     <div class="acc-head" id="thrHead">
-      <div class="card-t">充电阈值</div>
+      <span class="row-t">充电阈值</span>
       <span class="acc-sum" id="thrSum">80% 停 / 75% 充</span>
       <span class="acc-arrow" id="thrArrow">▸</span>
     </div>
@@ -232,7 +340,7 @@
       <div class="chips" id="presetChips"></div>
       <div class="sl">
         <div class="sl-h">
-          <span class="sl-l">停止充电</span>
+          <span class="sl-l">停止充电（<span id="thrRangeLbl">1–100%</span>）</span>
           <div class="sl-ctrl">
             <button class="mini-btn" type="button" data-step="t1" data-d="-1">−</button>
             <span class="sl-v" id="v1">80%</span>
@@ -255,27 +363,54 @@
       <div class="hint" id="hint">恢复阈值需低于停止阈值至少 5%，避免在同一电量反复开关。</div>
       <button id="btnSave" hidden>保存阈值</button>
     </div>
+
+    <div class="divider"></div>
+
+    <!-- 低电安全线折叠项（同时保护立即旁路 + 指定应用自动旁路） -->
+    <div class="acc-head" id="safeHead">
+      <span class="row-t">低电安全线</span>
+      <span class="acc-sum" id="safeSum">≤30% 自动恢复</span>
+      <span class="acc-arrow" id="safeArrow">▸</span>
+    </div>
+    <div class="acc-body" id="safeBody" hidden>
+      <div class="chips" id="safeChips">
+        <button class="chip" type="button" data-safe="20">20%</button>
+        <button class="chip" type="button" data-safe="30">30%（默认）</button>
+        <button class="chip" type="button" data-safe="40">40%</button>
+        <button class="chip" type="button" data-safe="50">50%</button>
+      </div>
+      <div class="sl">
+        <div class="sl-h">
+          <span class="sl-l">最低保护电量（10–75%）</span>
+          <div class="sl-ctrl">
+            <button class="mini-btn" type="button" data-step="slSafe" data-d="-1">−</button>
+            <span class="sl-v" id="vSafe">30%</span>
+            <button class="mini-btn" type="button" data-step="slSafe" data-d="1">+</button>
+          </div>
+        </div>
+        <input type="range" id="slSafe" min="10" max="75" step="1" value="30">
+      </div>
+      <div class="hint" id="safeHint">同时保护「立即旁路」与「指定应用自动旁路」：电量低于等于此值时自动恢复充电，防止低电关机。</div>
+      <button id="btnSafeSave" hidden>保存安全线</button>
+    </div>
   </section>
 
-  <!-- 定时旁路 -->
+  <!-- 第 4 区：自动化规则组（3 条独立规则紧凑聚合在一张卡片中） -->
+  <div class="sec-tag"><span>自动化规则</span><span>点左侧展开参数 · 右侧直接开关</span></div>
   <section class="card">
-    <div class="row">
-      <div>
-        <div class="row-t">定时旁路</div>
-        <div class="row-d">仅在指定时间段内启用，窗口外正常充电</div>
+    <!-- 规则 1：定时旁路 -->
+    <div class="rule-head">
+      <div class="rule-hit" id="schedHead">
+        <div class="rule-meta">
+          <div class="rule-name">定时旁路</div>
+          <div class="rule-sum" id="schedSum">23:00 ~ 07:00 · 全天生效</div>
+        </div>
+        <span class="acc-arrow" id="schedArrow">▸</span>
       </div>
       <label class="switch">
         <input type="checkbox" id="swSched">
         <span></span>
       </label>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="acc-head" id="schedHead">
-      <div class="card-t">定时设置</div>
-      <span class="acc-sum" id="schedSum">23:00 ~ 07:00</span>
-      <span class="acc-arrow" id="schedArrow">▸</span>
     </div>
     <div class="acc-body" id="schedBody" hidden>
       <div class="time-row">
@@ -316,27 +451,22 @@
       <div class="hint" style="margin-top:2px;color:var(--tx3)">长按 ▲ / ▼ 可连续快速调整</div>
       <button id="btnSchedSave" hidden>保存定时</button>
     </div>
-  </section>
 
-  <!-- 高温暂停充电保护 -->
-  <section class="card">
-    <div class="row">
-      <div>
-        <div class="row-t">高温暂停充电</div>
-        <div class="row-d">电池过热时自动切入旁路降温，回落后恢复</div>
+    <div class="divider"></div>
+
+    <!-- 规则 2：高温旁路 -->
+    <div class="rule-head">
+      <div class="rule-hit" id="tempHead">
+        <div class="rule-meta">
+          <div class="rule-name">高温旁路</div>
+          <div class="rule-sum" id="tempSum">≥42°C 暂停 / ≤38°C 恢复</div>
+        </div>
+        <span class="acc-arrow" id="tempArrow">▸</span>
       </div>
       <label class="switch">
         <input type="checkbox" id="swTemp">
         <span></span>
       </label>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="acc-head" id="tempHead">
-      <div class="card-t">温度阈值</div>
-      <span class="acc-sum" id="tempSum">≥42°C 停 / ≤38°C 充</span>
-      <span class="acc-arrow" id="tempArrow">▸</span>
     </div>
     <div class="acc-body" id="tempBody" hidden>
       <div class="sl">
@@ -364,12 +494,140 @@
       <div class="hint" id="tempHint">恢复温度须低于暂停温度至少 2°C。</div>
       <button id="btnTempSave" hidden>保存温度设置</button>
     </div>
+
+    <div class="divider"></div>
+
+    <!-- 规则 3：指定应用自动旁路 -->
+    <div class="rule-head">
+      <div class="rule-hit" id="appHead">
+        <div class="rule-meta">
+          <div class="rule-name">指定应用自动旁路</div>
+          <div class="rule-sum" id="appSum">已选 0 个</div>
+        </div>
+        <span class="acc-arrow" id="appArrow">▸</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="swAppBypass">
+        <span></span>
+      </label>
+    </div>
+    <div class="acc-body" id="appBody" hidden>
+      <div class="sub-toggle">
+        <div class="row-l">
+          <div class="sub-t">后台运行 / 投屏时保持旁路</div>
+          <div class="sub-d">适配 CarWith 车机投屏、后台导航/听歌（息屏不退，插电自动识别，未插电零唤醒）</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="swAppBg">
+          <span></span>
+        </label>
+      </div>
+      <div class="delay-row">
+        <span class="sl-l">退出延迟恢复</span>
+        <div class="chips" id="delayChips">
+          <button class="chip" type="button" data-delay="0">立即</button>
+          <button class="chip" type="button" data-delay="5">5 秒</button>
+          <button class="chip" type="button" data-delay="8">8 秒</button>
+          <button class="chip" type="button" data-delay="15">15 秒</button>
+          <button class="chip" type="button" data-delay="30">30 秒</button>
+        </div>
+      </div>
+      <div class="app-tools">
+        <input class="app-inp" type="search" id="appSearch" placeholder="搜索应用名或包名…" autocomplete="off">
+        <button class="chip" type="button" id="btnAppOnlySel">仅已选</button>
+        <button class="chip" type="button" id="btnAppSys">系统应用</button>
+        <button class="chip" type="button" id="btnAppReload">刷新</button>
+      </div>
+      <div class="app-list" id="appList">
+        <div class="app-empty">展开后自动读取已安装应用…</div>
+      </div>
+      <div class="app-add">
+        <input class="app-inp" type="text" id="appManual" placeholder="手动添加包名，如 com.miHoYo.Yuanshen" autocomplete="off">
+        <button class="btn-ghost" type="button" id="btnAppAdd">添加</button>
+      </div>
+      <div class="hint" id="appHint">仅插电且开启时按系统切前台事件零轮询监听，退出延迟可防游戏小窗/输入法抖动；锁屏或拔电立即恢复。</div>
+      <button id="btnAppSave" hidden>保存应用名单</button>
+    </div>
+  </section>
+
+  <!-- 第 5 区：系统扩展（控制中心快捷开关 · 常驻不隐藏）与日志 -->
+  <div class="sec-tag"><span>系统扩展与日志</span></div>
+
+  <section class="card" id="tileCard">
+    <div class="row">
+      <div class="row-l">
+        <div class="row-t">控制中心快捷开关</div>
+        <div class="row-d" id="tileSub">无桌面图标伴生壳（约 25 KB），免额外授 Root</div>
+      </div>
+      <span class="badge" id="tileBadge">检测中</span>
+    </div>
+
+    <!-- 未安装视图 -->
+    <div id="tileAbsentBox" style="display:none">
+      <div class="hint">安装后将在安卓系统控制中心注册 5 枚可选快捷开关：旁路总开关、立即旁路（唯一可联动总开关）、临时充满、定时旁路、高温旁路；卸载本模块时自动清除。</div>
+      <button id="btnTileInstall" type="button">安装快捷开关应用</button>
+      <div class="export-box" id="tileExportBox"></div>
+    </div>
+
+    <!-- 已安装视图（不隐藏，提供磁贴添加与卸载闭环） -->
+    <div id="tileInstalledBox" style="display:none">
+      <div class="divider"></div>
+      <div class="acc-head" id="tileMgrHead">
+        <span class="row-t">5 枚快捷开关 · 一键添加 / 管理</span>
+        <span class="acc-sum" id="tileMgrSum">展开</span>
+        <span class="acc-arrow" id="tileMgrArrow">▸</span>
+      </div>
+      <div class="acc-body" id="tileMgrBody" hidden>
+        <div class="tile-list">
+          <div class="tile-item">
+            <div class="tile-info">
+              <div class="tile-nm">① 旁路总开关</div>
+              <div class="tile-ds">最高总闸，随时启停模块并显示实时状态</div>
+            </div>
+            <button class="btn-ghost tile-btn" type="button" data-tile-add="master">添加</button>
+          </div>
+          <div class="tile-item">
+            <div class="tile-info">
+              <div class="tile-nm">② 立即旁路</div>
+              <div class="tile-ds">唯一支持总开关关闭时联动开启，再点或拔电自动关回</div>
+            </div>
+            <button class="btn-ghost tile-btn" type="button" data-tile-add="bypass">添加</button>
+          </div>
+          <div class="tile-item">
+            <div class="tile-info">
+              <div class="tile-nm">③ 临时充满</div>
+              <div class="tile-ds">本次插电充至 100%，与立即旁路互斥，拔电恢复</div>
+            </div>
+            <button class="btn-ghost tile-btn" type="button" data-tile-add="full">添加</button>
+          </div>
+          <div class="tile-item">
+            <div class="tile-info">
+              <div class="tile-nm">④ 定时旁路</div>
+              <div class="tile-ds">快速开关定时窗口规则（总开关开启时未插电也可切）</div>
+            </div>
+            <button class="btn-ghost tile-btn" type="button" data-tile-add="sched">添加</button>
+          </div>
+          <div class="tile-item">
+            <div class="tile-info">
+              <div class="tile-nm">⑤ 高温旁路</div>
+              <div class="tile-ds">快速开关电池过热暂停充电保护</div>
+            </div>
+            <button class="btn-ghost tile-btn" type="button" data-tile-add="temp">添加</button>
+          </div>
+        </div>
+        <div class="hint">若系统限制自动上屏，请下拉控制中心 → 点击「编辑」，在底部待选区按需拖入任意开关。临时 Root 重启掉 Root 后磁贴会自动变灰防误导。</div>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btnTileSync" type="button">同步哨兵状态</button>
+          <button class="btn-danger" id="btnTileUninstall" type="button">卸载快捷开关</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- 运行日志 -->
   <section class="card">
     <div class="acc-head" id="logHead">
-      <div class="card-t">运行日志</div>
+      <span class="row-t">运行日志</span>
       <span class="acc-sum" id="logSum"></span>
       <span class="acc-arrow" id="logArrow">▸</span>
     </div>
@@ -386,18 +644,18 @@
   <!-- 守护异常提示卡 -->
   <section class="card" id="daemonCard" style="display:none">
     <div class="row">
-      <div>
+      <div class="row-l">
         <div class="row-t">守护进程未运行</div>
         <div class="row-d">事件驱动自动控制需要守护进程驻留</div>
       </div>
-      <button class="btn-ghost" id="btnStart" style="width:auto;padding:.58rem 1.1rem;margin:0 0 0 auto">启动</button>
+      <button class="btn-ghost" id="btnStart" style="width:auto;padding:.55rem 1.05rem;margin:0 0 0 auto">启动</button>
     </div>
   </section>
 
   <div class="foot">
     <div class="mono" id="nodePath">—</div>
-    <div style="margin-top:.35rem" id="daemonLine">—</div>
-    <div style="margin-top:.2rem" id="bridgeInfo">桥接检测中…</div>
+    <div style="margin-top:.32rem" id="daemonLine">—</div>
+    <div style="margin-top:.18rem" id="bridgeInfo">桥接检测中…</div>
   </div>
 </div>
 
@@ -532,20 +790,24 @@
     if (n) n.textContent = BRIDGE_MODE ? ("KSU 桥接方式 " + BRIDGE_MODE) : "桥接未就绪";
   }
 
-  function run(cmd){
+  function run(cmd, timeoutMs){
     if (!hasKsu()) {
       return Promise.reject(new Error("未检测到 KernelSU WebUI 接口，请在管理器中打开本页"));
     }
     var p = BRIDGE_MODE ? Promise.resolve(BRIDGE_MODE) : probeBridge();
     return p.then(function(mode){
-      return execMode(cmd, mode, 8000).then(function(r){
+      return execMode(cmd, mode, timeoutMs || 8000).then(function(r){
         if (r.errno !== 0) {
-          throw new Error((r.stderr || "").replace(/\s+$/, "") || ("退出码 " + r.errno));
+          var outErr = (r.stdout || "").replace(/\s+$/, "");
+          var errTxt = (r.stderr || "").replace(/\s+$/, "");
+          var err = new Error(outErr.indexOf("ERR=") === 0 ? outErr : (errTxt || outErr || ("退出码 " + r.errno)));
+          err._bridgeOk = true;
+          throw err;
         }
         return r.stdout;
       });
     }).catch(function(e){
-      BRIDGE_MODE = null;
+      if (!e || !e._bridgeOk) BRIDGE_MODE = null;
       throw e;
     });
   }
@@ -572,35 +834,49 @@
 
   function friendlyErr(raw){
     var s = String(raw || "");
+    var safePct = (state && state.LOW_BATT_SAFETY) ? state.LOW_BATT_SAFETY : "30";
     if (s.indexOf("not_plugged") > -1) return "请先插上充电器后再使用临时模式";
-    if (s.indexOf("low_battery") > -1) return "电量过低（≤15%），禁止立即旁路以防关机";
-    if (s.indexOf("compat_floor_80") > -1) return "兼容模式硬件限制：阈值/旁路最低为 80%";
+    if (s.indexOf("low_battery") > -1) return "电量过低（≤" + safePct + "% 安全线），禁止立即旁路以防关机";
+    if (s.indexOf("compat_floor_80") > -1) return "兼容模式硬件限制：阈值与立即旁路最低为 80%";
+    if (s.indexOf("no_compat_mode") > -1) return "本机型仅支持精确模式，无兼容模式节点";
+    if (s.indexOf("no_precise_mode") > -1) return "本机型仅支持兼容模式（80-100%）";
+    if (s.indexOf("safety_range") > -1) return "低电安全线须设置在 10%~75% 之间";
     if (s.indexOf("threshold_order") > -1) return "恢复阈值必须低于停止阈值";
     if (s.indexOf("threshold_gap") > -1) return "两个阈值至少相差 5%";
     if (s.indexOf("schedule_same") > -1) return "定时开始与结束时间不能相同";
     if (s.indexOf("temp_order") > -1 || s.indexOf("temp_gap") > -1) return "恢复温度须低于暂停温度至少 2°C";
+    if (s.indexOf("delay_range") > -1) return "退出延迟须在 0~60 秒之间";
+    if (s.indexOf("bad_pkg") > -1) return "包含非法包名，请检查格式（如 com.example.app）";
     if (s.indexOf("disabled") > -1) return "请先开启「启用旁路供电」总开关";
+    if (s.indexOf("tile_apk_missing") > -1) return "模块目录缺少伴生壳 APK，请重新刷入完整安装包";
+    if (s.indexOf("tile_install_failed") > -1) return "快捷开关应用安装失败，请检查系统安装权限后重试";
+    if (s.indexOf("tile_add_unsupported") > -1) return "当前系统限制自动添加，请下拉控制中心 → 点击「编辑」手动拖入";
+    if (s.indexOf("tile_not_installed") > -1) return "请先安装快捷开关应用";
     return s || "操作失败";
   }
 
   /* ---------------- 客户端参数白名单（防命令注入） ---------------- */
-  var ALLOWED_KEY = /^(ENABLED|ENABLE_THRESHOLD|DISABLE_THRESHOLD|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END|TEMP_PROTECT|TEMP_HIGH|TEMP_LOW)$/;
+  var ALLOWED_KEY = /^(ENABLED|MODE_PREF|ENABLE_THRESHOLD|DISABLE_THRESHOLD|LOW_BATT_SAFETY|SCHEDULE_ENABLED|SCHEDULE_START|SCHEDULE_END|TEMP_PROTECT|TEMP_HIGH|TEMP_LOW|APP_BYPASS|APP_BYPASS_BG|APP_EXIT_DELAY)$/;
   var TIME_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
   var UINT_RE = /^[0-9]+$/;
+  var MODE_PREF_RE = /^(auto|precise|compat)$/;
+  var PKG_RE = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$/;
 
   function setBatch(pairs){
     var args = [];
     for (var i = 0; i < pairs.length; i++) {
       var k = String(pairs[i][0]);
       var v = String(pairs[i][1]);
-      var isTime = (k === "SCHEDULE_START" || k === "SCHEDULE_END");
-      if (!ALLOWED_KEY.test(k) || !(isTime ? TIME_RE.test(v) : UINT_RE.test(v))) {
+      var valid = false;
+      if (k === "SCHEDULE_START" || k === "SCHEDULE_END") valid = TIME_RE.test(v);
+      else if (k === "MODE_PREF") valid = MODE_PREF_RE.test(v);
+      else valid = UINT_RE.test(v);
+      if (!ALLOWED_KEY.test(k) || !valid) {
         return Promise.reject(new Error("非法参数，已拦截"));
       }
       args.push(k + "=" + v);
     }
     if (!args.length) return Promise.reject(new Error("参数为空"));
-    // 单次往返：写入 + 回读校验 + 唤醒守护 + 直接返回最新状态，省去二次 ksu.exec
     return run("/system/bin/sh " + SH + " set_status " + args.join(" ")).then(function(out){
       var t = String(out || "").trim();
       if (t.indexOf("OK=") !== 0) throw new Error(friendlyErr(t));
@@ -618,9 +894,19 @@
   }
 
   /* ---------------- 状态与预设 ---------------- */
-  var lastMode = "";
+  var lastModeSig = "";
   var lastVer = "";
-  var dirty = { thr:false, sched:false, temp:false };
+  var autoSyncedTile = false;
+  var uninstallArmedAt = 0;
+  var dirty = { thr:false, safe:false, sched:false, temp:false, apps:false };
+  var pkgMeta = {};
+  var installedPkgs = [];
+  var selectedApps = {};
+  var appsLoaded = false;
+  var appsLoading = false;
+  var appFilterOnlySel = false;
+  var appShowSystem = false;
+  var appOpen = false;
   var sched = { startH:23, startM:0, endH:7, endM:0 };
   var schedMax = { startH:23, startM:59, endH:23, endM:59 };
 
@@ -675,13 +961,44 @@
     }
   }
 
-  function plugLabel(type, powered){
-    if (!powered) return "电池";
-    if (type === "ac") return "AC 电源";
-    if (type === "usb") return "USB";
-    if (type === "wireless") return "无线充";
-    if (type === "dc") return "DC 电源";
-    return "外部电源";
+  function syncSafeChips(){
+    var v = parseInt(el("slSafe").value, 10);
+    var chips = el("safeChips").querySelectorAll(".chip");
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle("active", parseInt(chips[i].getAttribute("data-safe"), 10) === v);
+    }
+  }
+
+  function protoLabel(proto, plugType, powered){
+    if (!powered) return "未插电";
+    var raw = String(proto || "").trim();
+    var u = raw.toUpperCase();
+    if (!u || u === "NONE" || u === "UNKNOWN" || u === "N/A") {
+      if (plugType === "wireless") return "Qi 无线";
+      if (plugType === "ac") return "BC1.2 DCP";
+      if (plugType === "usb") return "USB 供电";
+      if (plugType === "dc") return "DC 直流";
+      return "常规充电";
+    }
+    if (u === "SUPERVOOC" || u === "SVOOC" || u === "SUPER_VOOC") return "SuperVOOC";
+    if (u === "VOOC") return "VOOC";
+    if (u === "AIRSVOOC") return "AirSVOOC";
+    if (u === "AIRVOOC") return "AirVOOC";
+    if (u.indexOf("UFCS") > -1) return "UFCS";
+    if (u.indexOf("PPS") > -1) return "PD PPS";
+    if (u === "USB_PD" || u === "PD" || u === "USB_PD_DRP" || u === "PD_DRP" || u === "PD_SDP") return "USB PD";
+    if (u === "USB_HVDCP_3P5" || u === "HVDCP_3P5" || u === "QC3P5" || u === "QC3.5") return "QC 3.5";
+    if (u === "USB_HVDCP_3" || u === "HVDCP_3" || u === "HVDCP3" || u === "QC3" || u === "QC_3") return "QC 3.0";
+    if (u === "USB_HVDCP" || u === "HVDCP" || u === "QC2" || u === "QC_2") return "QC 2.0";
+    if (u === "QC") return "QC 快充";
+    if (u === "PE" || u === "PE2" || u === "PE20" || u === "PE30" || u === "PE+") return "MTK PE";
+    if (u === "USB_DCP" || u === "DCP" || u === "AC") return "BC1.2 DCP";
+    if (u === "USB_CDP" || u === "CDP") return "USB CDP";
+    if (u === "USB_SDP" || u === "SDP" || u === "USB") return "USB SDP";
+    if (u === "USB_FLOAT" || u === "FLOAT") return "常规 5V";
+    if (u === "WIRELESS") return "Qi 无线";
+    if (u === "DC") return "DC 直流";
+    return raw.replace(/^USB_/i, "").replace(/_/g, " ");
   }
 
   /* ---------------- 渲染 ---------------- */
@@ -702,31 +1019,74 @@
     var thermalPaused = s.THERMAL_PAUSED === "1";
     var ov = s.OVERRIDE || "auto";
     var ovCap = parseInt(s.OVERRIDE_CAP, 10) || 0;
+    var ovAutoEn = s.OVERRIDE_AUTO_EN === "1";
     var mode = s.MODE || "compat";
+    var dualMode = s.DUAL_MODE === "1";
+    var lowSafe = parseInt(s.LOW_BATT_SAFETY, 10);
+    if (isNaN(lowSafe) || lowSafe < 10 || lowSafe > 75) lowSafe = 30;
 
     var ver = String(s.VERSION || "");
     if (ver && ver !== lastVer) {
       lastVer = ver;
-      el("verTx").textContent = ver;
+      var isBeta = /(?:beta|alpha|rc|test|测试)/i.test(ver);
+      el("verTx").textContent = isBeta ? (ver + "（测试版）") : ver;
     }
 
-    if (mode !== lastMode) {
-      lastMode = mode;
+    // 同步工作模式与滑块区间（精确 1-100% ↔ 兼容 80-100%）
+    var modeSig = mode + "|" + (s.CTRL_TYPE || "") + "|" + (dualMode ? "1" : "0") + "|" + lowSafe;
+    if (modeSig !== lastModeSig) {
+      lastModeSig = modeSig;
       var floor = (mode === "precise") ? 1 : 80;
       el("t1").min = floor;
-      if (parseInt(el("t1").value, 10) < floor) el("t1").value = floor;
+      el("t1").max = 100;
+      el("t2").min = 1;
+      el("t2").max = 95;
+      if (parseInt(el("t1").value, 10) < floor) {
+        el("t1").value = floor;
+        el("v1").textContent = floor + "%";
+      }
       buildPresets(mode);
+
       var ctype = s.CTRL_TYPE || "";
-      var preciseTag = (ctype === "smart_chg") ? "精确模式 · MCA" : (ctype === "smart_chg_nav" ? "精确模式 · 智能控充" : "精确模式");
+      var preciseTag = (ctype === "smart_chg") ? "精确模式 · MCA"
+        : (ctype === "smart_chg_nav" ? "精确模式 · 智能控充"
+        : (ctype === "oplus_mmi" ? "精确模式 · OPLUS 真旁路"
+        : (ctype === "oplus_up_limit" ? "精确模式 · OPLUS 上限"
+        : "精确模式")));
+
+      el("thrRangeLbl").textContent = (mode === "precise") ? "1–100%" : "80–100%";
+      el("strategyRangeTag").textContent = (mode === "precise") ? "精确模式 · 1–100%" : "兼容模式 · 80–100%";
+
       el("hint").textContent = (mode === "precise")
-        ? "恢复阈值需低于停止阈值至少 5%。本机型支持「" + preciseTag + "」，1–100% 全部阈值精确停充。"
-        : "恢复阈值需低于停止阈值至少 5%。本机型为「兼容模式」，受厂商硬件限制，停止阈值最低 80%。";
+        ? "恢复阈值需低于停止阈值至少 5%。当前为「" + preciseTag + "」，1–100% 全部阈值精确停充。"
+        : "恢复阈值需低于停止阈值至少 5%。当前为「兼容模式」，受硬件节点限制，停止阈值范围为 80–100%。";
+      el("safeHint").textContent = (mode === "precise")
+        ? "同时保护「立即旁路」与「指定应用自动旁路」：电量 ≤" + lowSafe + "% 时自动恢复充电，防止低电关机。"
+        : "同时保护「立即旁路」与「指定应用自动旁路」（兼容模式本身受 80% 硬件下限约束，此设置主要在精确模式生效）。";
       el("tempHint").textContent = (mode === "precise")
         ? "恢复温度须低于暂停温度至少 2°C。精确模式可在任意电量下触发高温停充降温。"
         : "恢复温度须低于暂停温度至少 2°C。兼容模式受硬件限制，仅电量 ≥80% 时可高温停充。";
+
       var mb = el("modeBadge");
       mb.textContent = (mode === "precise") ? "精确 1-100%" : "兼容 80-100%";
-      mb.style.display = "";
+      mb.style.display = supported ? "" : "none";
+
+      el("modeDualWrap").style.display = (supported && dualMode) ? "" : "none";
+      el("modeSingleWrap").style.display = (supported && !dualMode) ? "" : "none";
+      if (supported && !dualMode) {
+        el("modeSingleVal").textContent = (mode === "precise") ? (preciseTag + "（1–100%）") : "兼容模式（80–100%）";
+      }
+    }
+
+    // 双模切换按钮激活态
+    if (dualMode) {
+      el("btnModePrecise").className = "seg-btn" + (mode === "precise" ? " active" : "");
+      el("btnModeCompat").className = "seg-btn" + (mode === "compat" ? " active full" : "");
+      el("btnModePrecise").disabled = busy || !supported || mode === "precise";
+      el("btnModeCompat").disabled = busy || !supported || mode === "compat";
+      el("modeSwitchHint").textContent = (mode === "compat")
+        ? "当前已手动指定为「兼容模式（80–100%）」，可随时切回精确模式解锁 1–100% 范围。"
+        : "当前为「精确模式（1–100%）」，如遇个别系统兼容异常可随时切回兼容模式保底。";
     }
 
     // 主状态文案与色系
@@ -734,18 +1094,40 @@
     var cst = String(s.CHARGE_STATUS || "").toLowerCase();
     var curUa = parseInt(s.CURRENT, 10);
     var voltUv = parseInt(s.VOLTAGE, 10);
+    var cells = parseInt(s.CELLS, 10);
+    if (isNaN(cells) || cells < 1 || cells > 4) cells = 1;
+    var effCells = (!isNaN(voltUv) && voltUv >= 5500000) ? 1 : cells;
+    var isDualCell = (effCells >= 2) || (!isNaN(voltUv) && voltUv >= 5500000);
+    var packVoltV = (!isNaN(voltUv) && voltUv > 0) ? ((voltUv / 1e6) * effCells) : NaN;
     var tempDc = parseInt(s.TEMP, 10);
     var drainingInBypass = bypass && powered && !isNaN(curUa) && curUa > 200000;
+    var appPkg = s.APP_BYPASS_PKG || "";
     if (!supported) {
-      st = "机型不支持"; sub = "未找到夜间充电控制节点"; color = "var(--red)"; bCls = "err"; bTxt = "不支持";
+      st = "机型不支持"; sub = "未找到可用的充电控制节点"; color = "var(--red)"; bCls = "err"; bTxt = "不支持";
     } else if (!enabled) {
-      st = "模块已停用"; sub = "后台进程已全部退出，充电由系统托管（零耗电）"; color = "var(--tx2)"; bCls = ""; bTxt = "已停用";
+      st = "模块已停用"; sub = "旁路守护已退出，充电由系统托管（插电时可点立即旁路联动开启）"; color = "var(--tx2)"; bCls = ""; bTxt = "已停用";
     } else if (powered && ov === "full") {
       st = "临时充满中"; sub = "本次充电放开上限至 100%，拔出电源自动恢复旁路"; color = "var(--blue)"; bCls = "blue"; bTxt = "临时充满";
     } else if (powered && ov === "bypass") {
-      st = "立即旁路中"; sub = "已手动锁定在 " + (ovCap || cap) + "% 暂停充电，拔电后自动恢复"; color = "var(--warn)"; bCls = "warn"; bTxt = "临时旁路";
+      st = ovAutoEn ? "联动旁路中" : "立即旁路中";
+      sub = ovAutoEn
+        ? ("由立即旁路联动开启，锁定 " + (ovCap || cap) + "%（取消或拔电将同步关闭总开关）")
+        : ("已手动锁定在 " + (ovCap || cap) + "% 暂停充电，拔电后自动恢复");
+      color = "var(--warn)"; bCls = "warn"; bTxt = ovAutoEn ? "联动旁路" : "立即旁路";
     } else if (powered && thermalPaused) {
       st = "高温保护暂停"; sub = "电池温度达到 " + s.TEMP_HIGH + "°C，已切入旁路降温至 " + s.TEMP_LOW + "°C"; color = "var(--warn)"; bCls = "warn"; bTxt = "高温保护";
+    } else if (powered && appPkg) {
+      if (s.APP_BYPASS_LABEL && !pkgMeta[appPkg]) {
+        pkgMeta[appPkg] = { label: s.APP_BYPASS_LABEL, isSystem: false };
+      } else if (!pkgMeta[appPkg]) {
+        nativeFillMeta([appPkg]);
+      }
+      var appLabel = (pkgMeta[appPkg] && pkgMeta[appPkg].label) ? pkgMeta[appPkg].label : (s.APP_BYPASS_LABEL || appPkg);
+      st = "应用旁路中";
+      sub = (s.APP_BYPASS_BG === "1")
+        ? ("应用「" + appLabel + "」已触发旁路（后台/投屏保活中，息屏不退）")
+        : ("前台「" + appLabel + "」已自动触发旁路，离开 " + (s.APP_EXIT_DELAY || "8") + " 秒后恢复");
+      color = "var(--acc)"; bCls = "on"; bTxt = "应用旁路";
     } else if (!effEnabled) {
       st = "定时暂停中"; sub = "当前不在定时窗口内，正常充电，将在 " + s.SCHEDULE_START + " 精确唤醒"; color = "var(--tx2)"; bCls = ""; bTxt = "定时外";
     } else if (bypass) {
@@ -768,21 +1150,23 @@
     el("badge").className = "badge " + bCls;
     el("badge").textContent = bTxt;
 
-    // 遥测四宫格：电流 / 功率（标明充放方向）/ 温度 / 供电+电压
+    // 遥测指标
     if (!isNaN(curUa)) {
       el("mI").textContent = (curUa / 1000).toFixed(0) + " mA";
-      el("mI").style.color = curUa < -100000 ? "var(--blue)" : (drainingInBypass ? "var(--warn)" : "var(--tx)");
+      el("mI").style.color = (powered && curUa < -100000) ? "var(--blue)" : (drainingInBypass ? "var(--warn)" : "var(--tx)");
     } else {
       el("mI").textContent = "—";
     }
-    if (!isNaN(curUa) && !isNaN(voltUv) && voltUv > 0) {
-      var watts = (Math.abs(curUa) / 1e6) * (voltUv / 1e6);
-      if (curUa < -50000) {
-        el("mW").textContent = "充 " + watts.toFixed(1) + " W";
-        el("mW").style.color = "var(--blue)";
-      } else if (curUa > 50000) {
-        el("mW").textContent = "放 " + watts.toFixed(1) + " W";
-        el("mW").style.color = drainingInBypass ? "var(--warn)" : "var(--tx)";
+    if (!isNaN(curUa) && !isNaN(packVoltV) && packVoltV > 0) {
+      var watts = (Math.abs(curUa) / 1e6) * packVoltV;
+      if (watts >= 0.05) {
+        if (powered && curUa < 0) {
+          el("mW").textContent = "充 " + watts.toFixed(1) + " W";
+          el("mW").style.color = "var(--blue)";
+        } else {
+          el("mW").textContent = "放 " + watts.toFixed(1) + " W";
+          el("mW").style.color = drainingInBypass ? "var(--warn)" : "var(--tx)";
+        }
       } else {
         el("mW").textContent = "0.0 W";
         el("mW").style.color = bypass ? "var(--acc)" : "var(--tx)";
@@ -790,6 +1174,8 @@
     } else {
       el("mW").textContent = "—";
     }
+    el("mP").textContent = protoLabel(s.CHARGE_PROTO, s.PLUG_TYPE, powered);
+    el("mP").style.color = powered ? "var(--tx)" : "var(--tx2)";
     if (!isNaN(tempDc) && tempDc !== 0) {
       var tc = tempDc / 10;
       el("mT").textContent = tc.toFixed(1) + " °C";
@@ -797,36 +1183,51 @@
     } else {
       el("mT").textContent = "—";
     }
-    var vText = (!isNaN(voltUv) && voltUv > 0) ? ((voltUv / 1e6).toFixed(2) + "V") : "";
-    el("mV").textContent = plugLabel(s.PLUG_TYPE, powered) + (vText ? (" · " + vText) : "");
+    el("mVK").textContent = isDualCell ? ("电池电压 · " + (effCells >= 2 ? effCells : 2) + "S") : "电池电压";
+    el("mV").textContent = (!isNaN(packVoltV) && packVoltV > 0) ? (packVoltV.toFixed(2) + " V") : "—";
 
-    // 快捷控制按钮
-    var canQuick = supported && enabled && powered && !busy;
-    el("ovAuto").className = "seg-btn" + (ov === "auto" ? " active" : "");
-    el("ovBypass").className = "seg-btn" + (ov === "bypass" ? " active bypass" : "");
-    el("ovFull").className = "seg-btn" + (ov === "full" ? " active full" : "");
+    // 快捷控制按钮（立即旁路在总开关关闭且插电满足条件时仍可点击并联动开启总开关！）
+    var bypassCapOk = (cap > lowSafe) && (mode === "precise" || cap >= 80);
+    var canBypass = supported && powered && bypassCapOk && !busy;
+    var canFull = supported && enabled && powered && !busy;
+    el("ovAuto").className = "seg-btn" + (enabled && ov === "auto" ? " active" : "");
+    el("ovBypass").className = "seg-btn" + (enabled && ov === "bypass" ? " active bypass" : (!enabled && canBypass ? " linked-ready" : ""));
+    el("ovFull").className = "seg-btn" + (enabled && ov === "full" ? " active full" : "");
     el("ovAuto").disabled = busy || !enabled || ov === "auto";
-    el("ovBypass").disabled = !canQuick || (mode === "compat" && cap < 80) || cap <= 15;
-    el("ovFull").disabled = !canQuick;
-    if (!enabled) {
-      el("ovHint").textContent = "启用旁路供电后可使用快捷控制。";
-    } else if (!powered) {
-      el("ovHint").textContent = "未插电：插上电源后可一键触发「立即旁路」或「临时充满」。";
+    el("ovBypass").disabled = !canBypass;
+    el("ovFull").disabled = !canFull;
+
+    var ovHintEl = el("ovHint");
+    ovHintEl.className = "hint" + (ovAutoEn ? " warn-tx" : "");
+    if (!powered) {
+      ovHintEl.textContent = "未插电：插上电源后可一键触发「立即旁路」或「临时充满」。";
+    } else if (!enabled) {
+      if (!bypassCapOk) {
+        ovHintEl.textContent = (cap <= lowSafe)
+          ? ("当前总开关已关且电量 ≤" + lowSafe + "% 安全线，无法联动开启立即旁路。")
+          : "当前总开关已关且兼容模式电量 <80%，无法联动开启立即旁路。";
+      } else {
+        ovHintEl.textContent = "总开关已关：可直接点「立即旁路」联动开启总开关，再次点按或拔电自动关回。";
+      }
     } else if (ov === "full") {
-      el("ovHint").textContent = "当前临时充满至 100%，拔出电源或点「自动规则」即恢复旁路。";
+      ovHintEl.textContent = "当前临时充满至 100%，拔出电源或点「自动规则」即恢复旁路。";
     } else if (ov === "bypass") {
-      el("ovHint").textContent = "已锁定当前电量旁路（≤15% 自动解除保护），拔电即恢复自动规则。";
+      ovHintEl.textContent = ovAutoEn
+        ? ("由「立即旁路」联动开启总开关（≤" + lowSafe + "% 自动解除），再次点击或拔电将同步关闭总开关。")
+        : ("已锁定当前电量旁路（≤" + lowSafe + "% 自动解除保护），拔电即恢复自动规则。");
+    } else if (cap <= lowSafe) {
+      ovHintEl.textContent = "当前电量 ≤" + lowSafe + "% 安全线，暂禁止立即旁路；「临时充满」随时可用。";
     } else if (mode === "compat" && cap < 80) {
-      el("ovHint").textContent = "兼容模式需电量 ≥80% 才可立即旁路；「临时充满」随时可用。";
+      ovHintEl.textContent = "兼容模式需电量 ≥80% 才可立即旁路；「临时充满」随时可用。";
     } else {
-      el("ovHint").textContent = "边充边玩可一键「立即旁路」控温；出门前可一键「临时充满」一次。";
+      ovHintEl.textContent = "边充边玩可一键「立即旁路」控温；出门前可一键「临时充满」一次。";
     }
 
-    // 开关
+    // 总开关
     el("swEnable").checked = enabled;
     el("swEnable").disabled = !supported || busy;
 
-    // 阈值区
+    // 充电阈值
     el("thrSum").textContent = s.ENABLE_THRESHOLD + "% 停 / " + s.DISABLE_THRESHOLD + "% 充";
     if (!dirty.thr) {
       el("t1").value = s.ENABLE_THRESHOLD; el("v1").textContent = s.ENABLE_THRESHOLD + "%";
@@ -835,13 +1236,25 @@
     }
     el("btnSave").hidden = !dirty.thr;
 
-    // 定时区
+    // 低电安全线
+    el("safeSum").textContent = "≤" + lowSafe + "% 自动恢复";
+    if (!dirty.safe) {
+      el("slSafe").value = lowSafe;
+      el("vSafe").textContent = lowSafe + "%";
+      syncSafeChips();
+    }
+    el("btnSafeSave").hidden = !dirty.safe;
+
+    // 定时旁路
     var schedOn = s.SCHEDULE_ENABLED === "1";
     el("swSched").checked = schedOn;
     el("swSched").disabled = busy || !enabled;
     el("schedStartBox").classList.toggle("off", !schedOn || !enabled || busy);
     el("schedEndBox").classList.toggle("off", !schedOn || !enabled || busy);
-    el("schedSum").textContent = (s.SCHEDULE_START || "23:00") + " ~ " + (s.SCHEDULE_END || "07:00");
+    var schedRng = (s.SCHEDULE_START || "23:00") + " ~ " + (s.SCHEDULE_END || "07:00");
+    el("schedSum").textContent = schedOn
+      ? (schedRng + (s.SCHEDULE_ACTIVE === "1" ? " · 窗口内" : " · 窗口外"))
+      : (schedRng + " · 已关闭");
     if (!dirty.sched) {
       var stt = parseHHMM(s.SCHEDULE_START || "23:00");
       var enn = parseHHMM(s.SCHEDULE_END || "07:00");
@@ -860,26 +1273,85 @@
       el("schedHint").textContent = "定时关闭，全天启用旁路";
     }
 
-    // 高温保护区
+    // 高温旁路
     var tempOn = s.TEMP_PROTECT === "1";
     el("swTemp").checked = tempOn;
     el("swTemp").disabled = busy || !enabled;
-    el("tempSum").textContent = "≥" + s.TEMP_HIGH + "°C 停 / ≤" + s.TEMP_LOW + "°C 充";
+    el("tempSum").textContent = "≥" + s.TEMP_HIGH + "°C 停 / ≤" + s.TEMP_LOW + "°C 充" + (tempOn ? (thermalPaused ? " · 降温中" : " · 已开启") : " · 已关闭");
     if (!dirty.temp) {
       el("thHi").value = s.TEMP_HIGH; el("vThHi").textContent = s.TEMP_HIGH + " °C";
       el("thLo").value = s.TEMP_LOW; el("vThLo").textContent = s.TEMP_LOW + " °C";
     }
     el("btnTempSave").hidden = !dirty.temp;
 
+    // 指定应用旁路
+    var appOn = s.APP_BYPASS === "1";
+    var appBg = s.APP_BYPASS_BG === "1";
+    var appCnt = parseInt(s.APP_COUNT, 10) || 0;
+    var appDelay = String(s.APP_EXIT_DELAY !== undefined ? s.APP_EXIT_DELAY : "8");
+    el("swAppBypass").checked = appOn;
+    el("swAppBypass").disabled = busy || !enabled;
+    el("swAppBg").checked = appBg;
+    el("swAppBg").disabled = busy || !enabled || !appOn;
+    var dispCnt = dirty.apps ? Object.keys(selectedApps).length : appCnt;
+    el("appSum").textContent = "已选 " + dispCnt + " 个" + (appOn ? (" · 延迟 " + appDelay + "s" + (appBg ? " · 后台/投屏" : "") + " · 已开启") : " · 已关闭");
+    if (appBg) {
+      el("appHint").textContent = (mode === "precise")
+        ? "已开启后台/投屏保活：插电且电量 >" + lowSafe + "% 时，名单内应用在主屏、CarWith 投屏或后台导航/听歌期间保持旁路（息屏不退），普通闲置缓存不误触发，未插电仍零唤醒。"
+        : "已开启后台/投屏保活（兼容模式需电量 ≥80%）：名单内应用在投屏或后台导航/听歌期间保持旁路（息屏不退），未插电仍零唤醒。";
+    } else {
+      el("appHint").textContent = (mode === "precise")
+        ? "仅插电且开启时按系统切前台事件零轮询监听，未插电零唤醒。精确模式电量 >" + lowSafe + "% 打开名单内应用即刻旁路，锁屏或离开后自动恢复。"
+        : "仅插电且开启时零轮询监听，未插电零唤醒。兼容模式受硬件限制，仅电量 ≥80% 时可触发应用自动旁路。";
+    }
+    var dChips = el("delayChips").children;
+    for (var dc = 0; dc < dChips.length; dc++) {
+      dChips[dc].classList.toggle("active", dChips[dc].getAttribute("data-delay") === appDelay);
+      dChips[dc].disabled = busy || !enabled;
+    }
+    el("btnAppSave").hidden = !dirty.apps;
+
+    // 控制中心快捷开关卡片（不隐藏）
+    var tileInst = s.TILE_INSTALLED === "1";
+    var tileAlive = s.TILE_BRIDGE_ALIVE === "1";
+    var tb = el("tileBadge");
+    if (tileInst) {
+      tb.className = "badge " + (tileAlive ? "on" : "warn");
+      tb.textContent = tileAlive ? "已安装 · 哨兵在线" : "已安装 · 待激活";
+      el("tileSub").textContent = tileAlive
+        ? "零轮询 inotifyd 哨兵在线（0 CPU），随时在控制中心切换"
+        : "检测到手动安装或重启后哨兵未起，点击下方同步即可激活";
+      el("tileAbsentBox").style.display = "none";
+      el("tileInstalledBox").style.display = "";
+      el("tileExportBox").style.display = "none";
+      if (!tileAlive && !autoSyncedTile && !busy) {
+        autoSyncedTile = true;
+        run("/system/bin/sh " + SH + " tile_sync").then(function(out){
+          var ns = parseKV(out);
+          if (ns.SUPPORTED !== undefined) paint(ns);
+        }).catch(function(){});
+      }
+    } else {
+      autoSyncedTile = false;
+      tb.className = "badge";
+      tb.textContent = "未安装";
+      el("tileSub").textContent = "无桌面图标伴生壳（约 25 KB），免额外授 Root";
+      el("tileAbsentBox").style.display = "";
+      el("tileInstalledBox").style.display = "none";
+    }
+
     // 底栏
+    var curSignTag = (s.CUR_SIGN === "-1") ? " · 反向电流已校正" : "";
     el("nodePath").textContent = s.NODE || "—";
     if (!enabled) {
-      el("daemonLine").textContent = "模块已关闭 · 零后台进程";
+      el("daemonLine").textContent = (tileInst && tileAlive
+        ? "模块已停用 · 仅保留 0 CPU 控制中心哨兵"
+        : "模块已关闭 · 零后台进程") + curSignTag;
     } else if (alive) {
       var engText = (s.ENGINE_MODE === "degraded") ? "自动兜底模式（logd 异常）" : "事件驱动 · 零轮询";
-      el("daemonLine").textContent = engText + " · PID " + s.DAEMON_PID;
+      el("daemonLine").textContent = engText + " · PID " + s.DAEMON_PID + (tileInst && tileAlive ? " · 磁贴哨兵在线" : "") + curSignTag;
     } else {
-      el("daemonLine").textContent = "守护进程未运行";
+      el("daemonLine").textContent = "守护进程未运行" + curSignTag;
     }
     el("daemonCard").style.display = (!alive && enabled && supported) ? "block" : "none";
 
@@ -924,7 +1396,14 @@
   }
 
   /* ---------------- 互斥操作包装 ---------------- */
-  var LOCK_IDS = ["swEnable","swSched","swTemp","t1","t2","thHi","thLo","btnSave","btnSchedSave","btnTempSave","btnStart","ovAuto","ovBypass","ovFull"];
+  var LOCK_IDS = [
+    "swEnable","swSched","swTemp","swAppBypass","swAppBg",
+    "btnModePrecise","btnModeCompat",
+    "t1","t2","slSafe","thHi","thLo",
+    "btnSave","btnSafeSave","btnSchedSave","btnTempSave","btnAppSave",
+    "btnStart","ovAuto","ovBypass","ovFull",
+    "btnTileInstall","btnTileSync","btnTileUninstall"
+  ];
   function setControlsDisabled(flag){
     for (var i = 0; i < LOCK_IDS.length; i++) {
       var n = el(LOCK_IDS[i]);
@@ -958,7 +1437,7 @@
       if (on) opMsg("正在打开并拉起事件驱动守护进程…", true);
       return setBatch([["ENABLED", on ? "1" : "0"]]).then(function(s){
         if (s.SUPPORTED !== undefined) paint(s);
-        opMsg(on ? "已启用旁路供电（事件驱动零轮询）" : "已停用，后台进程已退出，充电由系统托管", true);
+        opMsg(on ? "已启用旁路供电（事件驱动零轮询）" : "已停用，旁路守护已退出，充电由系统托管", true);
       });
     }, 350);
   });
@@ -966,12 +1445,43 @@
   ["ovAuto","ovBypass","ovFull"].forEach(function(id){
     el(id).addEventListener("click", function(){
       var ov = this.getAttribute("data-ov");
+      // 再次点击当前已激活的「立即旁路」等同取消（联动开启时将同步关闭总开关）
+      if (ov === "bypass" && state && state.ENABLED === "1" && state.OVERRIDE === "bypass") {
+        ov = "auto";
+      } else if (ov === "full" && state && state.ENABLED === "1" && state.OVERRIDE === "full") {
+        ov = "auto";
+      }
+      var wasAutoEn = !!(state && state.OVERRIDE_AUTO_EN === "1");
+      var wasDisabled = !!(state && state.ENABLED !== "1");
       withBusy(function(){
         return setOverride(ov).then(function(s){
           if (s.SUPPORTED !== undefined) paint(s);
-          if (ov === "full") opMsg("已开启临时充满：本次将充至 100%，拔电自动恢复", true);
-          else if (ov === "bypass") opMsg("已开启立即旁路：当前电量暂停充电，拔电自动恢复", true);
-          else opMsg("已恢复自动旁路规则", true);
+          if (ov === "full") {
+            opMsg("已开启临时充满：本次将充至 100%，拔电自动恢复", true);
+          } else if (ov === "bypass") {
+            opMsg(wasDisabled
+              ? "已联动开启总开关并进入立即旁路（再次点击或拔电将同步关闭总开关）"
+              : "已开启立即旁路：当前电量暂停充电，拔电自动恢复", true);
+          } else {
+            opMsg(wasAutoEn ? "已取消立即旁路，并联动关闭旁路总开关" : "已恢复自动旁路规则", true);
+          }
+        });
+      }, 350);
+    });
+  });
+
+  // 双模切换按钮
+  ["btnModePrecise","btnModeCompat"].forEach(function(id){
+    el(id).addEventListener("click", function(){
+      var target = this.getAttribute("data-mode");
+      withBusy(function(){
+        return setBatch([["MODE_PREF", target]]).then(function(s){
+          dirty.thr = false;
+          lastModeSig = "";
+          if (s.SUPPORTED !== undefined) paint(s);
+          opMsg(target === "compat"
+            ? "已切换至兼容模式（80–100%），滑块区间已同步更新"
+            : "已切换至精确模式（1–100%），全部阈值已解锁", true);
         });
       }, 350);
     });
@@ -981,13 +1491,29 @@
     var v = el(id).value;
     if (id === "t1") { el("v1").textContent = v + "%"; dirty.thr = true; el("btnSave").hidden = false; syncPresetHighlight(); }
     else if (id === "t2") { el("v2").textContent = v + "%"; dirty.thr = true; el("btnSave").hidden = false; syncPresetHighlight(); }
+    else if (id === "slSafe") { el("vSafe").textContent = v + "%"; dirty.safe = true; el("btnSafeSave").hidden = false; syncSafeChips(); }
     else if (id === "thHi") { el("vThHi").textContent = v + " °C"; dirty.temp = true; el("btnTempSave").hidden = false; }
     else if (id === "thLo") { el("vThLo").textContent = v + " °C"; dirty.temp = true; el("btnTempSave").hidden = false; }
   }
 
-  ["t1","t2","thHi","thLo"].forEach(function(id){
+  ["t1","t2","slSafe","thHi","thLo"].forEach(function(id){
     el(id).addEventListener("input", function(){ updateSliderView(id); });
   });
+
+  // 安全线快捷芯片
+  (function(){
+    var chips = el("safeChips").querySelectorAll(".chip");
+    for (var i = 0; i < chips.length; i++) {
+      (function(btn){
+        btn.addEventListener("click", function(){
+          if (busy) return;
+          var v = btn.getAttribute("data-safe");
+          el("slSafe").value = v;
+          updateSliderView("slSafe");
+        });
+      })(chips[i]);
+    }
+  })();
 
   // 微调 ±1 按钮
   var stepBtns = document.querySelectorAll(".mini-btn[data-step]");
@@ -1011,7 +1537,7 @@
   el("btnSave").addEventListener("click", function(){
     var t1 = parseInt(el("t1").value, 10);
     var t2 = parseInt(el("t2").value, 10);
-    if (t2 >= t1) { opMsg("提示：恢复充电阈值不能高于或等于停止充电阈值，否则永远不会充电喔~", false); return; }
+    if (t2 >= t1) { opMsg("提示：恢复充电阈值不能高于或等于停止充电阈值", false); return; }
     if (t1 - t2 < 5) { opMsg("未保存：两个阈值至少相差 5%（当前相差 " + (t1 - t2) + "%）", false); return; }
     withBusy(function(){
       return setBatch([["ENABLE_THRESHOLD", t1], ["DISABLE_THRESHOLD", t2]])
@@ -1023,7 +1549,21 @@
     }, 350);
   });
 
-  // 时间步进器：单击 ±1，长按连续调整
+  el("btnSafeSave").addEventListener("click", function(){
+    var sv = parseInt(el("slSafe").value, 10);
+    if (isNaN(sv) || sv < 10 || sv > 75) { opMsg("低电安全线须在 10%~75% 之间", false); return; }
+    withBusy(function(){
+      return setBatch([["LOW_BATT_SAFETY", sv]])
+        .then(function(s){
+          dirty.safe = false;
+          lastModeSig = "";
+          if (s.SUPPORTED !== undefined) paint(s);
+          opMsg("已保存低电安全线：≤" + s.LOW_BATT_SAFETY + "% 自动恢复充电", true);
+        });
+    }, 350);
+  });
+
+  // 时间步进器
   function stepTime(key, delta){
     var max = schedMax[key];
     var v = sched[key] + delta;
@@ -1082,7 +1622,7 @@
     withBusy(function(){
       return setBatch([["TEMP_PROTECT", on ? "1" : "0"]]).then(function(s){
         if (s.SUPPORTED !== undefined) paint(s);
-        opMsg(on ? "已开启高温暂停充电保护" : "已关闭高温保护", true);
+        opMsg(on ? "已开启高温旁路保护" : "已关闭高温保护", true);
       });
     }, 350);
   });
@@ -1101,8 +1641,81 @@
     }, 350);
   });
 
+  /* ---------------- 控制中心伴生壳安装 / 添加 / 卸载 ---------------- */
+  el("btnTileInstall").addEventListener("click", function(){
+    withBusy(function(){
+      opMsg("正在安装控制中心快捷开关应用…", true);
+      return run("/system/bin/sh " + SH + " tile_install", 15000).then(function(out){
+        var kv = parseKV(out);
+        if (out.indexOf("OK=tile_installed") === 0) {
+          if (kv.SUPPORTED !== undefined) paint(kv);
+          el("tileMgrBody").hidden = false;
+          el("tileMgrArrow").textContent = "▾";
+          el("tileMgrSum").textContent = "收起";
+          opMsg("安装成功！可点下方「添加」或去控制中心编辑页拖入所需开关", true);
+        } else if (out.indexOf("OK=tile_exported") === 0) {
+          var p = kv.EXPORT_PATH || "/sdcard/Download/自动旁路快捷开关.apk";
+          el("tileExportBox").textContent = "系统安全策略拦截了静默安装，已导出至：" + p + "。请前往文件管理点击手动安装，装完返回本页自动激活哨兵。";
+          el("tileExportBox").style.display = "block";
+          opMsg("已导出至 Download 目录，请手动点击安装", true);
+        } else {
+          throw new Error(friendlyErr(out));
+        }
+      });
+    }, 450);
+  });
+
+  el("btnTileSync").addEventListener("click", function(){
+    withBusy(function(){
+      return run("/system/bin/sh " + SH + " tile_sync").then(function(out){
+        var kv = parseKV(out);
+        if (kv.SUPPORTED !== undefined) paint(kv);
+        opMsg("已同步控制中心哨兵与状态文件", true);
+      });
+    }, 300);
+  });
+
+  el("btnTileUninstall").addEventListener("click", function(){
+    var now = Date.now();
+    if (now - uninstallArmedAt > 4000) {
+      uninstallArmedAt = now;
+      opMsg("再次点击「卸载快捷开关」确认移除伴生壳及控制中心磁贴", false);
+      return;
+    }
+    uninstallArmedAt = 0;
+    withBusy(function(){
+      opMsg("正在卸载快捷开关应用并清理磁贴…", true);
+      return run("/system/bin/sh " + SH + " tile_uninstall", 12000).then(function(out){
+        var kv = parseKV(out);
+        if (kv.SUPPORTED !== undefined) paint(kv);
+        opMsg("已卸载控制中心快捷开关应用并停止哨兵", true);
+      });
+    }, 350);
+  });
+
+  (function(){
+    var btns = document.querySelectorAll("[data-tile-add]");
+    for (var i = 0; i < btns.length; i++) {
+      (function(btn){
+        btn.addEventListener("click", function(){
+          var tid = btn.getAttribute("data-tile-add");
+          if (!/^(master|bypass|full|sched|temp)$/.test(tid)) return;
+          withBusy(function(){
+            return run("/system/bin/sh " + SH + " tile_add " + tid).then(function(out){
+              if (String(out || "").indexOf("OK=tile_added") === 0) {
+                opMsg("已请求系统添加到控制中心（若未直接出现，请在控制中心编辑页拖入）", true);
+              } else {
+                throw new Error(friendlyErr(out));
+              }
+            });
+          });
+        });
+      })(btns[i]);
+    }
+  })();
+
   /* ---------------- 折叠菜单（默认全部收起） ---------------- */
-  function bindCollapse(headId, bodyId, arrowId){
+  function bindCollapse(headId, bodyId, arrowId, sumId){
     var body = el(bodyId), arrow = el(arrowId);
     body.hidden = true;
     arrow.textContent = "▸";
@@ -1110,11 +1723,499 @@
       var nextOpen = body.hidden;
       body.hidden = !nextOpen;
       arrow.textContent = nextOpen ? "▾" : "▸";
+      if (sumId && el(sumId)) el(sumId).textContent = nextOpen ? "收起" : "展开";
     });
   }
   bindCollapse("thrHead", "thrBody", "thrArrow");
+  bindCollapse("safeHead", "safeBody", "safeArrow");
   bindCollapse("schedHead", "schedBody", "schedArrow");
   bindCollapse("tempHead", "tempBody", "tempArrow");
+  bindCollapse("tileMgrHead", "tileMgrBody", "tileMgrArrow", "tileMgrSum");
+
+  /* ---------------- 指定应用自动旁路（懒加载 + 原生中文名/图标兼容） ---------------- */
+  function nativeListPackages(includeSys){
+    try {
+      if (hasKsu() && typeof ksu.listPackages === "function") {
+        var raw = ksu.listPackages(includeSys ? "all" : "user");
+        var arr = (typeof raw === "string") ? JSON.parse(raw) : raw;
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch (e) {}
+    try {
+      if (window.$packageManager && typeof window.$packageManager.getInstalledPackages === "function") {
+        var r2 = window.$packageManager.getInstalledPackages(0);
+        var a2 = (typeof r2 === "string") ? JSON.parse(r2) : r2;
+        if (Array.isArray(a2)) return a2;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function nativeFillMeta(pkgs){
+    if (!pkgs || !pkgs.length) return;
+    if (hasKsu() && typeof ksu.getPackagesInfo === "function") {
+      var CHUNK = 60;
+      for (var i = 0; i < pkgs.length; i += CHUNK) {
+        var slice = pkgs.slice(i, i + CHUNK);
+        try {
+          var raw = ksu.getPackagesInfo(JSON.stringify(slice));
+          var info = (typeof raw === "string") ? JSON.parse(raw) : raw;
+          if (Array.isArray(info)) {
+            for (var j = 0; j < info.length; j++) {
+              var it = info[j];
+              if (it && it.packageName) {
+                pkgMeta[it.packageName] = {
+                  label: String(it.appLabel || it.label || it.packageName),
+                  isSystem: !!it.isSystem
+                };
+              }
+            }
+          }
+        } catch (e) { break; }
+      }
+      return;
+    }
+    if (window.$packageManager && typeof window.$packageManager.getApplicationLabel === "function") {
+      for (var k = 0; k < pkgs.length; k++) {
+        var p = pkgs[k];
+        if (pkgMeta[p]) continue;
+        try {
+          var lb = window.$packageManager.getApplicationLabel(p);
+          if (lb) pkgMeta[p] = { label: String(lb), isSystem: false };
+        } catch (e) {}
+      }
+    }
+  }
+
+  function hasNativeAppInfo(){
+    return (hasKsu() && typeof ksu.listPackages === "function" && typeof ksu.getPackagesInfo === "function") ||
+      (window.$packageManager && typeof window.$packageManager.getInstalledPackages === "function" && typeof window.$packageManager.getApplicationLabel === "function");
+  }
+
+  var pkgIcons = {};
+  var iconPending = [];
+  var iconQueued = {};
+  var iconFetching = false;
+  var iconTimer = null;
+  var iconObs = null;
+  var ksuIconOk = false;
+  var ksuIconBroken = false;
+  var iconFallbackTimer = null;
+
+  function canUseKsuIcon(){
+    return !ksuIconBroken && hasKsu() && typeof ksu.getPackagesInfo === "function";
+  }
+
+  function applyIconToDom(pkg, uri){
+    if (!uri) return;
+    var box = el("appList");
+    if (!box) return;
+    var nodes = box.querySelectorAll("[data-ico-pkg]");
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.getAttribute("data-ico-pkg") !== pkg) continue;
+      var img = document.createElement("img");
+      img.className = "app-ico";
+      img.alt = "";
+      img.src = uri;
+      if (n.parentNode) n.parentNode.replaceChild(img, n);
+    }
+  }
+
+  function enqueueIcon(pkg){
+    if (!pkg || pkgIcons[pkg] !== undefined || iconQueued[pkg]) return;
+    iconQueued[pkg] = true;
+    iconPending.push(pkg);
+    if (!iconTimer && !iconFetching) {
+      iconTimer = setTimeout(flushIcons, 50);
+    }
+  }
+
+  function flushIcons(){
+    if (iconTimer) { clearTimeout(iconTimer); iconTimer = null; }
+    if (iconFetching || !iconPending.length) return;
+    var batch = iconPending.splice(0, 24);
+    iconFetching = true;
+    run("/system/bin/sh " + SH + " app_icons " + batch.join(","))
+      .then(function(out){
+        var line = String(out || "").replace(/[\r\n]+/g, "");
+        var got = {};
+        if (line.indexOf("ICONS=") === 0) {
+          var body = line.slice(6);
+          if (body) {
+            body.split("\t").forEach(function(entry){
+              var sep = entry.indexOf("|");
+              if (sep <= 0) return;
+              var p = entry.slice(0, sep).trim();
+              var b64 = entry.slice(sep + 1).trim();
+              if (!p || !b64) return;
+              var uri = "data:image/webp;base64," + b64;
+              pkgIcons[p] = uri;
+              got[p] = true;
+              applyIconToDom(p, uri);
+            });
+          }
+        }
+        for (var i = 0; i < batch.length; i++) {
+          if (!got[batch[i]] && pkgIcons[batch[i]] === undefined) pkgIcons[batch[i]] = "";
+          delete iconQueued[batch[i]];
+        }
+      })
+      .catch(function(){
+        for (var i = 0; i < batch.length; i++) delete iconQueued[batch[i]];
+      })
+      .then(function(){
+        iconFetching = false;
+        if (iconPending.length) iconTimer = setTimeout(flushIcons, 30);
+      });
+  }
+
+  function syncAppSummary(){
+    var cnt = Object.keys(selectedApps).length;
+    var appOn = state && state.APP_BYPASS === "1";
+    var appBg = state && state.APP_BYPASS_BG === "1";
+    var dly = (state && state.APP_EXIT_DELAY !== undefined) ? state.APP_EXIT_DELAY : "8";
+    el("appSum").textContent = "已选 " + cnt + " 个" + (appOn ? (" · 延迟 " + dly + "s" + (appBg ? " · 后台/投屏" : "") + " · 已开启") : " · 已关闭");
+    el("btnAppSave").hidden = !dirty.apps;
+  }
+
+  function renderAppList(){
+    var box = el("appList");
+    if (iconObs) { try { iconObs.disconnect(); } catch (e) {} iconObs = null; }
+    if (appsLoading) {
+      box.textContent = "";
+      var ld = document.createElement("div");
+      ld.className = "app-empty";
+      ld.textContent = "正在读取已安装应用…";
+      box.appendChild(ld);
+      return;
+    }
+    var kw = String(el("appSearch").value || "").trim().toLowerCase();
+    var merged = {};
+    for (var i = 0; i < installedPkgs.length; i++) merged[installedPkgs[i]] = true;
+    var selKeys = Object.keys(selectedApps);
+    for (var s = 0; s < selKeys.length; s++) merged[selKeys[s]] = true;
+
+    var items = [];
+    var allKeys = Object.keys(merged);
+    for (var j = 0; j < allKeys.length; j++) {
+      var pkg = allKeys[j];
+      var isSel = !!selectedApps[pkg];
+      if (appFilterOnlySel && !isSel) continue;
+      var meta = pkgMeta[pkg];
+      var label = (meta && meta.label) ? meta.label : pkg;
+      if (kw && pkg.toLowerCase().indexOf(kw) === -1 && label.toLowerCase().indexOf(kw) === -1) continue;
+      items.push({ pkg: pkg, label: label, sel: isSel });
+    }
+    items.sort(function(a, b){
+      if (a.sel !== b.sel) return a.sel ? -1 : 1;
+      return a.label.localeCompare(b.label, "zh-Hans-CN");
+    });
+
+    box.textContent = "";
+    if (!items.length) {
+      var em = document.createElement("div");
+      em.className = "app-empty";
+      em.textContent = appFilterOnlySel ? "尚未勾选任何应用" : (kw ? "未找到匹配的应用" : "暂无可显示的应用，可在下方手动添加包名");
+      box.appendChild(em);
+      return;
+    }
+
+    var useKsuIcon = canUseKsuIcon();
+    var toObserve = [];
+    var frag = document.createDocumentFragment();
+    for (var n = 0; n < items.length; n++) {
+      (function(it){
+        var row = document.createElement("div");
+        row.className = "app-item" + (it.sel ? " sel" : "");
+
+        var cachedUri = pkgIcons[it.pkg];
+        if (cachedUri) {
+          var img0 = document.createElement("img");
+          img0.className = "app-ico";
+          img0.alt = "";
+          img0.src = cachedUri;
+          row.appendChild(img0);
+        } else if (useKsuIcon) {
+          var img = document.createElement("img");
+          img.className = "app-ico";
+          img.loading = "lazy";
+          img.alt = "";
+          img.src = "ksu://icon/" + encodeURIComponent(it.pkg);
+          img.onload = function(){ ksuIconOk = true; };
+          img.onerror = function(){
+            if (ksuIconOk) {
+              var fb = document.createElement("div");
+              fb.className = "app-ico-fb";
+              fb.textContent = (it.label || it.pkg).charAt(0).toUpperCase();
+              if (img.parentNode) img.parentNode.replaceChild(fb, img);
+              return;
+            }
+            if (!ksuIconBroken) {
+              ksuIconBroken = true;
+              if (!iconFallbackTimer) {
+                iconFallbackTimer = setTimeout(function(){
+                  iconFallbackTimer = null;
+                  var b = el("appList");
+                  var st = b ? b.scrollTop : 0;
+                  renderAppList();
+                  if (b) b.scrollTop = st;
+                }, 30);
+              }
+            }
+          };
+          row.appendChild(img);
+        } else {
+          var fb0 = document.createElement("div");
+          fb0.className = "app-ico-fb";
+          fb0.setAttribute("data-ico-pkg", it.pkg);
+          fb0.textContent = (it.label || it.pkg).charAt(0).toUpperCase();
+          row.appendChild(fb0);
+          if (cachedUri === undefined) toObserve.push(fb0);
+        }
+
+        var metaDiv = document.createElement("div");
+        metaDiv.className = "app-meta";
+        var nm = document.createElement("div");
+        nm.className = "app-name";
+        nm.textContent = it.label;
+        metaDiv.appendChild(nm);
+        if (it.label !== it.pkg) {
+          var pk = document.createElement("div");
+          pk.className = "app-pkg";
+          pk.textContent = it.pkg;
+          metaDiv.appendChild(pk);
+        }
+        row.appendChild(metaDiv);
+
+        var chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.className = "app-chk";
+        chk.checked = it.sel;
+        row.appendChild(chk);
+
+        function toggle(){
+          if (selectedApps[it.pkg]) delete selectedApps[it.pkg];
+          else selectedApps[it.pkg] = true;
+          chk.checked = !!selectedApps[it.pkg];
+          row.classList.toggle("sel", chk.checked);
+          dirty.apps = true;
+          syncAppSummary();
+        }
+        row.addEventListener("click", function(e){
+          if (e.target === chk) return;
+          toggle();
+        });
+        chk.addEventListener("change", function(){
+          if (chk.checked) selectedApps[it.pkg] = true;
+          else delete selectedApps[it.pkg];
+          row.classList.toggle("sel", chk.checked);
+          dirty.apps = true;
+          syncAppSummary();
+        });
+
+        frag.appendChild(row);
+      })(items[n]);
+    }
+    box.appendChild(frag);
+
+    if (toObserve.length) {
+      if (typeof IntersectionObserver === "function") {
+        iconObs = new IntersectionObserver(function(entries){
+          for (var e = 0; e < entries.length; e++) {
+            if (!entries[e].isIntersecting) continue;
+            var target = entries[e].target;
+            iconObs.unobserve(target);
+            enqueueIcon(target.getAttribute("data-ico-pkg"));
+          }
+        }, { root: box, rootMargin: "180px 0px" });
+        for (var k = 0; k < toObserve.length; k++) iconObs.observe(toObserve[k]);
+      } else {
+        for (var m = 0; m < Math.min(24, toObserve.length); m++) {
+          enqueueIcon(toObserve[m].getAttribute("data-ico-pkg"));
+        }
+      }
+    }
+  }
+
+  function loadAppPicker(force, forceRefresh){
+    if (appsLoading) return;
+    if (appsLoaded && !force) { renderAppList(); return; }
+    appsLoading = true;
+    renderAppList();
+
+    var pSaved = dirty.apps ? Promise.resolve(null) : run("/system/bin/sh " + SH + " apps_get").then(function(out){
+      var kv = parseKV(out);
+      var raw = String(kv.APPS || "").trim();
+      var next = {};
+      if (raw) {
+        raw.split(",").forEach(function(p){
+          p = p.trim();
+          if (PKG_RE.test(p)) next[p] = true;
+        });
+      }
+      selectedApps = next;
+    }).catch(function(){});
+
+    var pInst = Promise.resolve().then(function(){
+      if (hasNativeAppInfo()) {
+        var nativeArr = nativeListPackages(appShowSystem);
+        if (nativeArr && nativeArr.length) {
+          var clean = [];
+          for (var i = 0; i < nativeArr.length; i++) {
+            var p = String(nativeArr[i] || "").trim();
+            if (PKG_RE.test(p)) clean.push(p);
+          }
+          installedPkgs = clean;
+          nativeFillMeta(clean);
+          return;
+        }
+      }
+      var listCmd = "/system/bin/sh " + SH + " list_apps " + (appShowSystem ? "all" : "user") + (forceRefresh ? " refresh" : "");
+      return run(listCmd).then(function(out){
+        var line = String(out || "").replace(/[\r\n]+/g, "");
+        var clean = [];
+        if (line.indexOf("META=") === 0) {
+          var body = line.slice(5);
+          if (body) {
+            body.split("\t").forEach(function(entry){
+              var sep = entry.indexOf("|");
+              if (sep <= 0) return;
+              var p = entry.slice(0, sep).trim();
+              var lb = entry.slice(sep + 1).trim();
+              if (!PKG_RE.test(p)) return;
+              clean.push(p);
+              if (lb) pkgMeta[p] = { label: lb, isSystem: false };
+            });
+          }
+          installedPkgs = clean;
+          return;
+        }
+        var kv = parseKV(line);
+        var raw = String(kv.PKGS || "").trim();
+        if (raw) {
+          raw.split(",").forEach(function(p){
+            p = p.trim();
+            if (PKG_RE.test(p)) clean.push(p);
+          });
+        }
+        installedPkgs = clean;
+      });
+    }).catch(function(){});
+
+    Promise.all([pSaved, pInst]).then(function(){
+      appsLoading = false;
+      appsLoaded = true;
+      var selOnly = Object.keys(selectedApps);
+      if (selOnly.length) nativeFillMeta(selOnly);
+      syncAppSummary();
+      renderAppList();
+    });
+  }
+
+  el("appHead").addEventListener("click", function(){
+    appOpen = !appOpen;
+    el("appBody").hidden = !appOpen;
+    el("appArrow").textContent = appOpen ? "▾" : "▸";
+    if (appOpen) loadAppPicker(false);
+  });
+
+  el("swAppBypass").addEventListener("change", function(){
+    var on = this.checked;
+    withBusy(function(){
+      return setBatch([["APP_BYPASS", on ? "1" : "0"]]).then(function(s){
+        if (s.SUPPORTED !== undefined) paint(s);
+        var c = parseInt(s.APP_COUNT, 10) || 0;
+        if (on && c === 0) opMsg("已开启应用旁路，请展开左侧名单勾选至少 1 个应用", true);
+        else opMsg(on ? "已开启指定应用自动旁路（插电事件零轮询）" : "已关闭指定应用自动旁路", true);
+      });
+    }, 350);
+  });
+
+  el("swAppBg").addEventListener("change", function(){
+    var on = this.checked;
+    withBusy(function(){
+      return setBatch([["APP_BYPASS_BG", on ? "1" : "0"]]).then(function(s){
+        if (s.SUPPORTED !== undefined) paint(s);
+        opMsg(on ? "已开启后台/投屏保活旁路（息屏不退，未插电零唤醒）" : "已切回仅主屏前台触发应用旁路", true);
+      });
+    }, 350);
+  });
+
+  (function(){
+    var dChips = el("delayChips").children;
+    for (var i = 0; i < dChips.length; i++) {
+      (function(btn){
+        btn.addEventListener("click", function(){
+          if (busy) return;
+          var d = btn.getAttribute("data-delay");
+          withBusy(function(){
+            return setBatch([["APP_EXIT_DELAY", d]]).then(function(s){
+              if (s.SUPPORTED !== undefined) paint(s);
+              opMsg(d === "0" ? "退出指定应用后将立即恢复常规充电" : ("已设置离开应用延迟 " + d + " 秒恢复"), true);
+            });
+          }, 250);
+        });
+      })(dChips[i]);
+    }
+  })();
+
+  el("appSearch").addEventListener("input", function(){ renderAppList(); });
+  el("btnAppOnlySel").addEventListener("click", function(){
+    appFilterOnlySel = !appFilterOnlySel;
+    this.classList.toggle("active", appFilterOnlySel);
+    renderAppList();
+  });
+  el("btnAppSys").addEventListener("click", function(){
+    appShowSystem = !appShowSystem;
+    this.classList.toggle("active", appShowSystem);
+    loadAppPicker(true, false);
+  });
+  el("btnAppReload").addEventListener("click", function(){ loadAppPicker(true, true); });
+
+  el("btnAppAdd").addEventListener("click", function(){
+    var inp = el("appManual");
+    var p = String(inp.value || "").trim();
+    if (!PKG_RE.test(p)) {
+      opMsg("包名格式不正确，例如 com.miHoYo.Yuanshen", false);
+      return;
+    }
+    selectedApps[p] = true;
+    if (installedPkgs.indexOf(p) === -1) installedPkgs.unshift(p);
+    nativeFillMeta([p]);
+    inp.value = "";
+    dirty.apps = true;
+    syncAppSummary();
+    renderAppList();
+    opMsg("已加入待保存名单：" + p, true);
+  });
+
+  el("btnAppSave").addEventListener("click", function(){
+    var pkgs = Object.keys(selectedApps);
+    for (var i = 0; i < pkgs.length; i++) {
+      if (!PKG_RE.test(pkgs[i])) {
+        opMsg("包含非法包名：" + pkgs[i], false);
+        return;
+      }
+    }
+    var arg = pkgs.join(",");
+    var cmd = "/system/bin/sh " + SH + " apps_set_status" + (arg ? (" " + arg) : "");
+    withBusy(function(){
+      return run(cmd).then(function(out){
+        var t = String(out || "").trim();
+        if (t.indexOf("OK=") !== 0) throw new Error(friendlyErr(t));
+        var s = parseKV(t);
+        dirty.apps = false;
+        if (s.SUPPORTED !== undefined) paint(s);
+        renderAppList();
+        if (pkgs.length > 0 && s.APP_BYPASS !== "1") {
+          opMsg("已保存 " + pkgs.length + " 个应用（记得打开右侧「指定应用自动旁路」开关）", true);
+        } else {
+          opMsg("已保存应用名单（共 " + pkgs.length + " 个）并即时生效", true);
+        }
+      });
+    }, 350);
+  });
 
   /* ---------------- 日志折叠与自动跟随（停手 35 秒恢复） ---------------- */
   var logOpen = false;
@@ -1183,7 +2284,9 @@
   el("btnStart").addEventListener("click", function(){
     withBusy(function(){
       opMsg("正在拉起事件驱动守护进程…", true);
-      return run("/system/bin/sh " + SH + " start").then(function(){
+      return run("/system/bin/sh " + SH + " start").then(function(out){
+        var t = String(out || "").trim();
+        if (t.indexOf("OK=") !== 0) throw new Error(friendlyErr(t));
         opMsg("守护进程已启动", true);
       });
     }, 350);

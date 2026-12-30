@@ -1,7 +1,7 @@
 id=bypass_charger
 name=自动旁路供电
-version=v11.0.5
-versionCode=145
+version=v11.3.0
+versionCode=170
 author=爱哭的小女孩龍（酷安）· 原作 柳下惠77
-description=基于事件驱动零轮询架构的旁路供电模块，去除巡检间隔、未插电零唤醒省电；适配 MIUI 14 ~ HyperOS 4。支持高通 soc_limit、玄戒 Surge MCA smart_chg 与天玑 MTK（K80U 等）smart_chg bit1 三路 1-100% 精确控制与全电量高温保护，其余老机型兼容模式最低 80%。支持一键立即旁路、临时充满、定时窗口与 KsuWebUI 控制。项目主页：github.com/QiZhi-yi/bypass-charger
+description=基于事件驱动零轮询架构的旁路供电模块，去除巡检间隔、未插电零唤醒省电；适配小米/红米（MIUI 14 ~ HyperOS 4）与 OPPO/一加/真我（ColorOS/RealmeUI oplus_chg_v2）。支持精确(1-100%)/兼容(80-100%)双模热切换、自定义低电安全线、5 枚系统控制中心快捷开关（免额外授 Root）、指定应用自动旁路、高温保护、立即旁路双向联动、临时充满、定时窗口与 KsuWebUI 控制。项目主页：github.com/QiZhi-yi/bypass-charger
 updateJson=https://raw.githubusercontent.com/QiZhi-yi/bypass-charger/main/update.json
